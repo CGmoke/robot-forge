@@ -1,11 +1,11 @@
 # goal
-string waypoint           # 点位名，查 config/waypoints.yaml
-float32 timeout_s         # 超时时间，单位秒
+string waypoint          # 点位名，查 config/waypoints.yaml
+float32 timeout_s        # 超时时间(s)；≤0 时使用服务端默认值
 ---
 # result
-bool success              #运行结果
-string message            #消息
+bool success             # 运行结果
+string message           # 结果说明
 ---
 # feedback
 string phase             # navigating | arrived | retrying | relocalizing
-float32 distance_remaining_m
+float32 distance_remaining_m  # 距目标剩余距离(m)；retrying/relocalizing 阶段为 NaN

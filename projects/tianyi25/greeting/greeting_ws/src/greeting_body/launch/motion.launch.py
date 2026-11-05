@@ -6,11 +6,11 @@
     ros2 launch greeting_body motion.launch.py speed_limit:=0.5 publish_rate_hz:=20.0
 
 前置条件（实机）：
-    1) 已 source 实机环境： source /home/nvidia/xos/setup.bash
+    1) 已 source 实机环境：source /home/nvidia/xos/setup.bash
     2) 整机控制已使能、/robot_state 有反馈、/arm/cmd 等通道有订阅者；
        可用 ros2 topic info /arm/cmd 确认订阅者数量 ≥1，否则命令会被静默丢弃。
 
-⚠️ 实机安全：首次调试务必先在低速（speed_limit≤0.5）、空载、有人守护、
+🔴 实机安全：首次调试务必先在低速（speed_limit≤0.5）、空载、有人守护、
    急停可达的条件下测试；确认无异常后再恢复正常速度。
 """
 from launch import LaunchDescription
@@ -21,7 +21,7 @@ from launch_ros.actions import Node
 
 def generate_launch_description() -> LaunchDescription:
     args = [
-        # 空字符串 -> 节点自动使用 share/greeting_body/config/ 下的默认文件
+        # 空字符串 -> 节点自动使用 share/greeting_body/config/ 下的默认文件。
         DeclareLaunchArgument(
             "motions_file", default_value="",
             description="动作表 YAML；留空则用 share/greeting_body/config/motions.yaml",

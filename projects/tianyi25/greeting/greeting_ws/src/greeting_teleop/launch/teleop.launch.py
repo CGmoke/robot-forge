@@ -17,7 +17,7 @@
     · 平台遥控器进程在跑，/sbus_data/event 有数据：
           ros2 topic hz /sbus_data/event
     · 命令消费方按需启动：动作快捷键需 greeting_body 的动作服务端；
-      全流程命令（如 G组+A/B/C/D=goto:N）需 flow_command_bridge + greeting_orchestrator
+      全流程命令（如 E 组 + A/B/C/D = goto:N）需 flow_command_bridge + greeting_orchestrator
       （可用 greeting_bringup.launch.py 一键启动）。
 """
 from launch import LaunchDescription

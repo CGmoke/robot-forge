@@ -3,12 +3,12 @@
 # simple_action_voice_node 参数：平台「简单动作模式」(H 右拨 + 连按 B×N + 短按 A) 的语音。
 # 序号必须与平台 joystick_bridge_node.SIMPLE_ACTION_FILES 一一对应：
 #   1=挥手(0706_hello) 2=击掌(Give_me_fire) 3=碰拳(Fist) 4=敬礼(Salute)
-# 文本留空则该序号只做动作不播报。连按/短按窗口默认与 bridge_config.yaml 一致，勿随意改。
+# 文本留空则该序号只做动作不播报；连按/短按窗口默认与 bridge_config.yaml 一致，勿随意改。
 simple_action_voice_node:
   ros__parameters:
     sbus_topic: /sbus_data/event
     tts_service: /intelligent_interaction/tts/play
-    # 播报实体：须为 audio_config 中开启 stop 权限的文本型实体，否则急停打断不了
+    # 播报实体：须为 audio_config 中开启 stop 权限的文本型实体，否则急停打断不了。
     audio_id: audio_guide
     command_topic: /greeting/panel_command
     text_1: "您好呀，很高兴见到您，欢迎您的到来！"

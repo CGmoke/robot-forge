@@ -8,8 +8,8 @@
         /greeting/navigate_to  (NavigateTo)
         /greeting/play_motion  (PlayMotion)
   · cue 步骤：一步内【并行】编排「动作 + 语音」，动作比语音早 lead_s 触发，
-    两者都结束后再推进下一步。大会开始打招呼 / 结束离场祝贺 lead_s=1.0，
-    其余流程 lead_s=3.0（见讲稿 YAML）。
+    两者都结束后再推进下一步。lead_s 以讲稿 YAML 为准（当前开场/离场为 1.0，
+    引导与讲解步骤为 0.0，其余为 3.0）。
   · 发布 /greeting/state（std_msgs/String，reliable + transient_local，depth 1）
   · 发布 /greeting/health（SubsystemHealth，1 Hz）
   · 提供 /greeting/control 与 /greeting/reload_script 两个服务
@@ -50,9 +50,9 @@ from rclpy.qos import (
 )
 from std_msgs.msg import String
 
-# 礼仪硬要求：动作幅度统一 ≤ 0.7，编排层先钳一次
+# 礼仪硬要求：动作幅度统一 ≤0.7，编排层先钳一次。
 MOTION_SPEED_LIMIT = 0.7
-# 处于"正在执行讲稿"的基准状态；讲稿各段 name 在加载时动态并入
+# 处于「正在执行讲稿」的基准状态；讲稿各段 name 在加载时动态并入。
 BASE_RUNNING_STATES = {"RUNNING"}
 
 # 实机本体话题
@@ -62,15 +62,16 @@ ARM_CMD_TOPIC = "/arm/cmd"                                  # 动作硬预检的
 
 
 class GreetingOrchestrator(Node):
-    """迎宾编排层节点"""
+    """迎宾编排层：唯一指挥者 / 唯一状态机。"""
+
     def __init__(self) -> None:
-        """初始化节点"""
+        """初始化讲稿、状态机与 ROS 通信端点。"""
         super().__init__("greeting_orchestrator")                 # 节点名
         self.declare_parameter("config_file", "")                 # 配置文件路径
         self.declare_parameter("state_topic", "/greeting/state")  # 状态发布主题
         self.declare_parameter("default_nav_timeout", 60.0)       # 导航超时时间(s)
         self.declare_parameter("approved_script_version", "1.1")  # 审核通过的讲稿版本
-        self.declare_parameter("default_motion_lead_s", 3.0)      # cue 步骤未显式写 lead_s 时，动作相对语音的默认提前量(s)
+        self.declare_parameter("default_motion_lead_s", 3.0)      # cue 未写 lead_s 时动作相对语音的默认提前量(s)
 
         self._cfg_file = self.get_parameter("config_file").value
         if not self._cfg_file:
@@ -86,12 +87,12 @@ class GreetingOrchestrator(Node):
         self._seg_idx = -1    # 当前执行的段索引，-1 表示未开始
         self._step_idx = 0    # 当前执行的步骤索引，0 表示段开始
         self._paused = False  # 是否暂停执行
-        #: goto 点播模式：播完该段即回 IDLE，不续播下一段（遥控器"一段一键"用）
-        self._single_segment = False  # goto 点播模式：播完该段即回 IDLE，不续播下一段（遥控器"一段一键"用）
+        # goto 点播模式：播完该段即回 IDLE，不续播下一段（遥控器「一段一键」用）。
+        self._single_segment = False
         self._pending = None          # 单步: {'kind','stage','future','label'}；cue: 复合结构
-        self._goal_handle = None
-        self._cue_timer = None        # cue 里"延迟下发语音"的一次性定时器
-        self._missing_logged = set()  # 已记录的缺失事件（如导航超时）
+        self._goal_handle = None      # 在途单步目标句柄
+        self._cue_timer = None        # cue 里「延迟下发语音」的一次性定时器
+        self._missing_logged = set()  # 已告警过的缺失服务端名称（避免重复刷屏）
         self._default_motion_lead_s = float(
             self.get_parameter("default_motion_lead_s").value
         )
@@ -141,7 +142,7 @@ class GreetingOrchestrator(Node):
         )
 
     def _load_script_or_fail(self, path: str) -> None:
-        """加载讲稿文件，失败则退出节点"""
+        """加载讲稿；失败仅记录错误（段表为空，节点保持空闲待命）。"""
         self._segments = []
         ok, text = self._load_script(path)
         if ok:
@@ -150,7 +151,10 @@ class GreetingOrchestrator(Node):
             self.get_logger().error(text)
 
     def _load_script(self, path: str) -> tuple[bool, str]:
-        """加载讲稿文件，返回是否成功、成功则讲稿版本号、失败则错误信息"""
+        """加载并校验讲稿，返回 (是否成功, 说明)。
+
+        成功后更新段表与「可推进状态」集合；版本号不符时拒绝加载。
+        """
         # L5 内容守护：校验结果供 /greeting/health 的 script_version_ok 上报
         self._script_version_ok = False
         try:
@@ -227,13 +231,13 @@ class GreetingOrchestrator(Node):
 
     # ------------------------------------------------------------ 指令机
     def _on_cmd(self, msg: ConsoleCommand) -> None:
-        """处理指令"""
+        """ConsoleCommand 回调：执行控制指令并记录失败原因。"""
         ok, text = self._handle_command(msg.cmd.strip(), msg.arg.strip())
         if not ok:
             self.get_logger().warn(f"[cmd:{msg.cmd}] {text}")
 
     def _on_srv(self, request: GreetingControl.Request, response: GreetingControl.Response):
-        """处理指令"""
+        """服务 /greeting/control 回调：执行控制指令并回填结果。"""
         ok, text = self._handle_command(request.cmd.strip(), request.arg.strip())
         response.success = ok
         response.message = text
@@ -241,7 +245,7 @@ class GreetingOrchestrator(Node):
         return response
 
     def _on_reload(self, request: GreetingControl.Request, response: GreetingControl.Response):
-        """重载讲稿"""
+        """服务 /greeting/reload_script 回调：按审核版本号重载讲稿。"""
         ok, text = self._load_script(self._cfg_file)
         response.success = ok
         response.message = text
@@ -249,12 +253,12 @@ class GreetingOrchestrator(Node):
         return response
 
     def _state_descriptor(self) -> str:
-        """拼装人类可读的当前状态描述，列出缺失通道，便于现场一眼定位。"""
+        """返回「状态:seg=段号/step=步号」形式的状态描述。"""
         seg_no = self._seg_idx + 1 if self._seg_idx >= 0 else 0
         return f"{self._state}:seg={seg_no}/step={self._step_idx}"
 
     def _handle_command(self, cmd: str, arg: str) -> tuple[bool, str]:
-        """处理指令"""
+        """分发控制指令，返回 (是否成功, 说明)。"""
         if cmd == "start":
             self._single_segment = False
             self._start_segment(0)
@@ -302,7 +306,7 @@ class GreetingOrchestrator(Node):
 
     # ------------------------------------------------------------ 事件/感知
     def _on_event(self, msg: GreetingEvent) -> None:
-        """处理事件"""
+        """迎宾事件回调：手动开始、结束、人员就位/离场提示。"""
         if msg.event_type == GreetingEvent.EVENT_MANUAL_START:
             self._single_segment = False
             self._start_segment(0)
@@ -316,7 +320,7 @@ class GreetingOrchestrator(Node):
             self.get_logger().info("人员离场提示")
 
     def _on_person(self, msg: PersonDetection) -> None:
-        """处理人员检测"""
+        """人员检测回调：仅调试级记录，不驱动状态机。"""
         if msg.detected:
             self.get_logger().debug(
                 f"感知到人员: 距离 {msg.distance_m:.2f} m 方位 {msg.bearing_rad:.2f} rad "
@@ -324,12 +328,12 @@ class GreetingOrchestrator(Node):
             )
 
     def _on_intent(self, msg: GreetingIntent) -> None:
-        """处理意图"""
+        """意图回调：当前仅记录，供后续问答扩展。"""
         self.get_logger().info(f"收到意图 {msg.intent!r} 槽位 {msg.slot_json!r}")
 
     # ------------------------------------------------------------ 段/步推进
     def _start_segment(self, idx: int) -> None:
-        """开始第 idx 段"""
+        """从第 idx 段（0 基）开始执行，越界自动钳制。"""
         if not self._segments:
             self._set_state("IDLE")
             return
@@ -345,13 +349,13 @@ class GreetingOrchestrator(Node):
         )
 
     def _resume_state(self) -> None:
-        """恢复状态"""
+        """暂停恢复后按当前段名恢复状态。"""
         if 0 <= self._seg_idx < len(self._segments):
             seg = self._segments[self._seg_idx]
             self._set_state(str(seg.get("name", f"SEG{self._seg_idx + 1}")).upper())
 
     def _tick(self) -> None:
-        """定时器"""
+        """状态机节拍：无在途任务时启动下一步。"""
         if self._state not in self._running_states or self._paused:
             return
         if self._pending is not None:
@@ -360,7 +364,7 @@ class GreetingOrchestrator(Node):
         self._start_next_step()
 
     def _poll_pending(self) -> None:
-        """轮询待办任务"""
+        """轮询在途单步/cue 任务，完成后推进到下一步。"""
         p = self._pending
         if p["kind"] == "cue":
             self._poll_cue(p)
@@ -394,7 +398,7 @@ class GreetingOrchestrator(Node):
         self._advance_step()
 
     def _start_next_step(self) -> None:
-        """开始下一步"""
+        """按当前段/步下标下发对应 Action；段结束时推进到下一段。"""
         seg = self._segments[self._seg_idx]
         steps = seg.get("steps", [])
         if self._step_idx >= len(steps):
@@ -440,7 +444,7 @@ class GreetingOrchestrator(Node):
             self._advance_step()
 
     def _send(self, client: ActionClient, goal, kind: str, label: str) -> None:
-        """下发 Action 目标"""
+        """下发单步 Action 目标并记录在途状态。"""
         self.get_logger().info(f"下发 [{label}]")
         self._pending = {
             "kind": kind,
@@ -453,7 +457,8 @@ class GreetingOrchestrator(Node):
     def _start_cue(self, step) -> None:
         """一步内并行编排「动作 + 语音」：先触发动作，延迟 lead_s 再触发语音。
 
-        礼仪时序：大会开始打招呼 / 结束离场祝贺 lead_s=1.0，其余流程 lead_s=3.0。
+        礼仪时序以讲稿 YAML 的 lead_s 为准（当前开场/离场为 1.0，
+        引导与讲解步骤为 0.0，其余为 3.0）。
         两个 Action 并发执行，只有【两者都结束】才推进下一步。
         """
         if not self._motion.server_is_ready():
@@ -502,7 +507,7 @@ class GreetingOrchestrator(Node):
         self.get_logger().info(f"[{p['label']}] 语音已下发")
 
     def _poll_cue(self, p) -> None:
-        """轮询 cue 任务"""
+        """轮询 cue 的动作与语音两个子任务，均结束才推进。"""
         self._poll_sub(p["motion"])
         if p["speak"] is not None:
             self._poll_sub(p["speak"])
@@ -551,7 +556,7 @@ class GreetingOrchestrator(Node):
         sub["done"] = True
 
     def _log_sub(self, label: str, what: str, sub) -> None:
-        """记录 Action 子任务状态"""
+        """按子任务终态记录完成/拒绝/失败日志。"""
         if sub["rejected"]:
             self.get_logger().warn(f"[{label}] {what}目标被拒绝，继续下一步")
         elif sub["status"] == GoalStatus.STATUS_SUCCEEDED:
@@ -562,20 +567,20 @@ class GreetingOrchestrator(Node):
             )
 
     def _warn_missing(self, server: str) -> None:
-        """警告缺失服务端"""
+        """首次发现服务端缺失时告警，避免每个节拍重复刷屏。"""
         if server not in self._missing_logged:
             self._missing_logged.add(server)
             self.get_logger().warn(f"动作服务端 /greeting/{server} 不在线，等待其启动…")
 
     def _advance_step(self) -> None:
-        """推进到下一步"""
+        """步下标 +1；段内步骤耗尽时推进到下一段。"""
         self._step_idx += 1
         seg = self._segments[self._seg_idx]
         if self._step_idx >= len(seg.get("steps", [])):
             self._advance_segment()
 
     def _advance_segment(self) -> None:
-        """推进到下一段"""
+        """推进到下一段；单段点播或讲稿结束时回到 IDLE。"""
         if self._single_segment:
             # goto 点播：本段（动作 + 语音）已结束，不续播下一段
             self.get_logger().info(f"单段点播完成（第 {self._seg_idx + 1} 段），回到 IDLE")
@@ -592,7 +597,7 @@ class GreetingOrchestrator(Node):
             self._set_state("IDLE")
 
     def _abort_pending(self) -> None:
-        """取消待办任务"""
+        """取消当前在途任务与定时器（切段/停止/人工接管前调用）。"""
         if self._cue_timer is not None:
             self._cue_timer.cancel()
             self._cue_timer = None

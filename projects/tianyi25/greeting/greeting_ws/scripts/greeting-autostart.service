@@ -1,5 +1,5 @@
 [Unit]
-Description=Greeting Motion Autostart (greeting_body motion_server + greeting_teleop joy_mapper + panel_command_bridge)
+Description=Greeting Motion Autostart (motion_server + teleop bridges + voice + orchestrator)
 Documentation=file:///home/nvidia/greeting-body-motion/greeting_ws/src/greeting_teleop/README.md
 # 平台进程管理器先起（xsys / joystick / power_board / robot_control 由其托管），
 # 保证 /sbus_data/event 有数据、控制通道在 A 键自检后使能。
@@ -10,7 +10,7 @@ StartLimitIntervalSec=0
 [Service]
 Type=simple
 # 与平台进程（proc_manager/robot_control 等均以 root 运行）保持一致的用户，
-# 规避 FastDDS 共享内存( SHM )跨用户权限导致的 DDS 发现问题。
+# 规避 FastDDS 共享内存（SHM）跨用户权限导致的 DDS 发现问题。
 # 如需改为普通用户：User=nvidia，并先验证跨用户 DDS 互通（见 README 第 12 节）。
 User=root
 Environment=GREETING_WS=/home/nvidia/greeting-body-motion/greeting_ws

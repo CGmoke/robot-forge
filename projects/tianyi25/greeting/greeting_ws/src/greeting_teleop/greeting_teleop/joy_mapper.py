@@ -16,11 +16,11 @@
 命令词表（写入 panel_command.data）：
   · 全流程   ： start | pause | resume | next | prev | goto:<段号> | stop | manual
   · 动作快捷键： motion:<动作名>
-        动作名取自 greeting_body/config/motions.yaml：
-        salute_bow / wave_official / point_right / point_left /
-        farewell_bow / photo_pose / idle_scan
+        动作名须存在于 greeting_body/config/motions.yaml，
+        例如 greet_open_arms / guide_pose / point_side_right / point_left /
+        welcome_present / gentle_bow / point_right / idle_scan_loop。
   · 一个按键也可同时发多条命令，用 ';' 连接（逐条独立发布），
-        如 "stop;motion:salute_bow"。
+        如 "stop;motion:greet_open_arms"。
 
 🔴 单一指挥者：本节点只发布命令，不直接调用任何 Action，也不碰 /head|arm|waist/cmd。
 🔴 按键映射在 config/teleop_map.yaml 中按【命名键】配置；置 monitor:=true 只打印
@@ -81,8 +81,8 @@ from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from std_msgs.msg import String
 
-# 仅当 joy_topic 非空时才导入 sensor_msgs，避免在无轴映射场景下的多余依赖
-from sensor_msgs.msg import Joy  # noqa: E402  (延迟使用，保留导入)
+# Joy 轴为可选输入：仅当 joy_topic 非空时才创建订阅，避免无轴映射场景下的多余依赖。
+from sensor_msgs.msg import Joy
 
 # 全流程命令（与 greeting_orchestrator._handle_command 对齐）
 FLOW_COMMANDS = {"start", "pause", "resume", "next", "prev", "stop", "manual"}
@@ -139,7 +139,10 @@ def _event_family(name: str) -> str:
 
 
 class JoyMapper(Node):
+    """把 SbusData 边沿事件与摇杆方向映射为迎宾命令。"""
+
     def __init__(self) -> None:
+        """加载映射表、建立事件/命令端点并初始化组合键状态。"""
         super().__init__("greeting_joy_mapper")
         self.declare_parameter("event_topic", "/sbus_data/event")
         self.declare_parameter("joy_topic", "")
@@ -162,7 +165,7 @@ class JoyMapper(Node):
             str(self.get_parameter("map_file").value)
         )
 
-        self._axis_prev: dict[int, str] = {}
+        self._axis_prev: dict[int, str] = {}    # 轴号 -> 上次方向 high/low/none
         self._stick_prev: dict[str, str] = {}   # 字段名 -> 上次方向 high/low/none
         self._last_key_event: int = SbusData.KEY_NONE
         # 各前提组的生效状态由 _guard_groups[i]["active"] 维护（默认全 False，安全）
@@ -209,6 +212,7 @@ class JoyMapper(Node):
 
     # ------------------------------------------------------------------ 映射表
     def _load_map(self, path: str) -> tuple[dict, dict, dict, list]:
+        """加载并校验 teleop_map.yaml，返回 (按键表, 摇杆表, Joy 轴表, 前提组列表)。"""
         if not path:
             path = str(
                 Path(get_package_share_directory("greeting_teleop"))
@@ -424,6 +428,7 @@ class JoyMapper(Node):
             self.get_logger().info(f"[{source}] 发布命令 -> {self._cmd_topic}: {cmd!r}")
 
     def _is_valid(self, cmd: str) -> bool:
+        """校验命令：全流程词、非空 motion:、数字段号的 goto:。"""
         if cmd in FLOW_COMMANDS:
             return True
         if cmd.startswith(MOTION_PREFIX):
@@ -434,9 +439,11 @@ class JoyMapper(Node):
 
     # ------------------------------------------------------------------ 标定
     def _event_name(self, ev: int) -> str:
+        """事件值 -> 命名键；未知值返回 UNKNOWN(ev)。"""
         return EVENT_NAMES.get(ev, f"UNKNOWN({ev})")
 
     def _log_monitor(self, msg: SbusData) -> None:
+        """标定模式：按 monitor_period_s 周期打印按键/摇杆/前提状态。"""
         now = self.get_clock().now().nanoseconds * 1e-9
         if now - self._last_monitor_log < self._monitor_period:
             return
@@ -448,9 +455,8 @@ class JoyMapper(Node):
             f"e={msg.button_e} f={msg.button_f} g={msg.button_g} h={msg.button_h}"
         )
         sticks = f"x1={msg.x1:+.2f} y1={msg.y1:+.2f} x2={msg.x2:+.2f} y2={msg.y2:+.2f}"
-        guard = ""
-        if self._guard["family"] is not None:
-            guard = f" | 前提[{self._guard['label']}]: {'生效' if self._guard_on else '未生效'}"
+        active = [g["label"] for g in self._guard_groups if g["active"]]
+        guard = f" | 生效前提[{','.join(active)}]" if active else ""
         self.get_logger().info(
             f"[monitor] key_event {ev_old} -> {ev_new} | buttons[{btns}] | sticks[{sticks}]{guard}"
         )

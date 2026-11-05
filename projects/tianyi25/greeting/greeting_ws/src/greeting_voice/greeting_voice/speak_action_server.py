@@ -41,23 +41,24 @@ class SpeakActionServer(Node):
     """把 /greeting/speak（Speak）转成本体 TTS 播报。"""
 
     def __init__(self) -> None:
+        """声明 TTS/时长参数，建立 TTS 客户端与 Speak Action 服务端。"""
         super().__init__("greeting_speak_server")
         self.declare_parameter("tts_service", "/intelligent_interaction/tts/play")
-        #: 播报所用的 TTS 实体（audio_id）。必须选用 audio_config 中带 "stop": true 的
-        #: 文本型实体（当前为 audio_guide），否则急停时本体 TTS 无法被打断
-        #: （平台规则：stop 必须带 audio_id，且该 audio_id 需开启 stop 权限）。
+        # 播报所用的 TTS 实体（audio_id）。必须选用 audio_config 中带 "stop": true 的
+        # 文本型实体（当前为 audio_guide），否则急停时本体 TTS 无法被打断
+        # （平台规则：stop 必须带 audio_id，且该 audio_id 需开启 stop 权限）。
         self.declare_parameter("audio_id", "audio_guide")
         self.declare_parameter("service_timeout_s", 5.0)
         self.declare_parameter("poll_period_s", 0.2)
-        #: 起播宽限：一直没看到 'playing' 时，至少等这么久才允许按估算结束
+        # 起播宽限：一直没看到 'playing' 时，至少等这么久才允许按估算结束。
         self.declare_parameter("start_grace_s", 1.0)
-        #: 连续多久查询为非 'playing' 才判定播报结束（防两帧之间的空窗误判）
+        # 连续多久查询为非 'playing' 才判定播报结束（防两帧之间的空窗误判）。
         self.declare_parameter("settle_s", 0.4)
-        #: 文本 -> 时长的兜底估算（中文 TTS 约每字秒数）
+        # 文本 -> 时长的兜底估算（中文 TTS 约每字秒数）。
         self.declare_parameter("estimate_s_per_char", 0.22)
-        #: 兜底最短播报时长(s)
+        # 兜底最短播报时长(s)。
         self.declare_parameter("min_duration_s", 1.5)
-        #: 兜底硬上限：估时长 × (1+hard_factor) + hard_margin_s，超过即强制结束
+        # 兜底硬上限：估时长 × (1+hard_factor) + hard_margin_s，超过即强制结束。
         self.declare_parameter("hard_factor", 1.0)
         self.declare_parameter("hard_margin_s", 5.0)
 
@@ -91,24 +92,24 @@ class SpeakActionServer(Node):
 
     # ---------------------------------------------------------------- 回调
     def _on_goal(self, goal_request: Speak.Goal) -> GoalResponse:
-        """处理目标请求。"""
+        """拒绝空文本目标，其余接受。"""
         if not goal_request.text:
             self.get_logger().warn("拒绝空文本的 Speak 目标")
             return GoalResponse.REJECT
         return GoalResponse.ACCEPT
 
     def _on_cancel(self, _goal_handle) -> CancelResponse:
-        """处理取消请求。"""
+        """接受取消请求，由执行循环下发 stop 真正打断音频。"""
         return CancelResponse.ACCEPT
 
     def _execute(self, goal_handle) -> Speak.Result:
-        """执行播报目标。"""
+        """执行播报目标：query 查态 → append 排队 → 轮询直到结束/取消。"""
         req = goal_handle.request
         text = req.text
         if req.interrupt:
-            # 契约 §5.3 的 interrupt=true：带 audio_id 下发 stop 打断当前播报，再排队新文本
+            # 契约 §5.3 的 interrupt=true：带 audio_id 下发 stop 打断当前播报，再排队新文本。
             self.get_logger().info("interrupt=true：先打断当前播报再排队新文本")
-            self._stop_tts() # 带 audio_id 下发 stop，打断当前播报
+            self._stop_tts()
 
         if not self._cli.wait_for_service(timeout_sec=self._timeout):
             self.get_logger().error(f"TTS 服务 {self._tts} 未就绪，播报目标中止")
@@ -222,6 +223,7 @@ class SpeakActionServer(Node):
 
     @staticmethod
     def _result(success: bool, message: str) -> Speak.Result:
+        """构造 Speak 结果。"""
         result = Speak.Result()
         result.success = success
         result.message = message

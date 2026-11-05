@@ -46,44 +46,46 @@ import yaml
 from ros2_bridge_msgs.msg import ArmCtrl, HeadCtrl, MotorCtrl, RobotState, WaistCtrl
 from std_msgs.msg import Header
 
-#: 控制模式（见 ArmCtrl/HeadCtrl/WaistCtrl.msg 注释）：0=位置 1=力位混合 2=速度 ...
-#: tianyi_25_transport.cpp）一律使用 mode=0 位置模式，且 kp=kd=0.0、tor=0.0，
-#: 只下发 pos/spd/cur —— 即增益由驱动器内部决定，SDK 不传增益。
+# 控制模式（见 ArmCtrl/HeadCtrl/WaistCtrl.msg 注释）：0=位置、1=力位混合、2=速度……
+# 天轶 2.5 官方实现（tianyi_25_transport.cpp）一律使用 mode=0，且 kp=kd=0.0、tor=0.0，
+# 只下发 pos/spd/cur —— 增益由驱动器内部决定，SDK 不传增益。
 MODE_POSITION = 0   # 位置模式
-MODE_HYBRID = 1   # 力位混合模式
-RESERVED_SDK = 165  #: SDK 模式移交魔数：首次以 reserved=165 下发，驱动器才接受 SDK 位置命令
+MODE_HYBRID = 1     # 力位混合模式
+# SDK 模式移交魔数：首次以 reserved=165 下发，驱动器才接受 SDK 位置命令。
+RESERVED_SDK = 165
 
-#: 手臂力位混合增益（沿用 xos/joystick joint_control_service.py 的 xmigcs 持有态，
-#: 保证动作前后刚度连续、无冲击。Kd 提供阻尼，抑制粘滑颤振。
-#: 顺序 = 肩pitch/肩roll/肩yaw/肘pitch/肘yaw/腕pitch/腕roll（左右臂同序）。
+# 手臂力位混合增益（沿用 xos/joystick joint_control_service.py 的 xmigcs 持有态，
+# 保证动作前后刚度连续、无冲击；Kd 提供阻尼，抑制粘滑颤振）。
+# 顺序 = 肩pitch/肩roll/肩yaw/肘pitch/肘yaw/腕pitch/腕roll（左右臂同序）。
 ARM_KP_HYBRID = (300.0, 300.0, 200.0, 300.0, 100.0, 100.0, 100.0)
 ARM_KD_HYBRID = (15.0, 15.0, 15.0, 15.0, 5.0, 5.0, 5.0)
-#: 臂关节名 -> 增益下标（用于左右臂同序取增益）
+# 臂关节基名 -> 增益下标（用于左右臂同序取增益）。
 _ARM_JOINT_ORDER = (
     "shoulder_pitch", "shoulder_roll", "shoulder_yaw",
     "elbow_pitch", "elbow_yaw", "wrist_pitch", "wrist_roll",
 )
 
-#: 臂关节期望位置相对实测反馈的最大超前量(rad)：防止 Kp 顶死机械限位造成粘滑颤振
+# 臂关节期望位置相对实测反馈的最大超前量(rad)：防止 Kp 顶死机械限位造成粘滑颤振。
 MAX_FOLLOW_ERR = 0.10
-#: 前馈速度的安全上限(rad/s)：对齐 body_control 的 MAX_SPEED = 3.0（天轶 2.5 官方值）
+# 前馈速度的安全上限(rad/s)：对齐 body_control 的 MAX_SPEED = 3.0（天轶 2.5 官方值）。
 MAX_FEEDFORWARD_SPEED = 3.0
-#: 位置模式【运动段】spd 相对轨迹瞬时速度的余量：spd = |ff| × margin。
-#: 只需略大于 1（覆盖下发时刻抖动）。严禁再叠加「配置速度兜底」—— 那会在段首尾
-#: ff≈0 时把 spd 顶到远高于真实轨迹速度的值 → rush-and-wait 卡顿 + 满流保持嗡鸣。
+# 位置模式【运动段】spd 相对轨迹瞬时速度的余量：spd = |ff| × margin。
+# 只需略大于 1（覆盖下发时刻抖动）；严禁再叠加「配置速度兜底」—— 那会在段首尾
+# ff≈0 时把 spd 顶到远高于真实轨迹速度的值 → rush-and-wait 卡顿 + 满流保持嗡鸣。
 FEEDFORWARD_SPEED_MARGIN = 1.2
-#: 位置模式 spd 绝对下限(rad/s)，对齐官方 max(..., 0.01) 地板。
-#: 必须远小于任何运动段真实速度，否则退回「低限速→滞后追赶」抖动。
+# 位置模式 spd 绝对下限(rad/s)，对齐官方 max(..., 0.01) 地板。
+# 必须远小于任何运动段真实速度，否则退回「低限速→滞后追赶」抖动。
 MIN_FEEDFORWARD_SPEED = 0.05
-#: |ff| 低于此阈值判定为轨迹【完全静止】（保持段 / 本段不参与的关节，解析速度精确为 0）：
-#: 目标不动、不存在 rush-and-wait，沿用配置速度作为保持与纠偏速度上限。
-#: 必须取极小值：取大值会把「缓慢爬行」误判成静止并回退到配置速度，
-#: 重新引入「spd 远高于真实轨迹速度」的 rush-and-wait 卡顿。
+# |ff| 低于此阈值判定为轨迹【完全静止】（保持段 / 本段不参与的关节，解析速度精确为 0）：
+# 目标不动、不存在 rush-and-wait，沿用配置速度作为保持与纠偏速度上限。
+# 必须取极小值：取大值会把「缓慢爬行」误判成静止并回退到配置速度，
+# 重新引入「spd 远高于真实轨迹速度」的 rush-and-wait 卡顿。
 STATIONARY_FF_EPS = 1e-9
 
+# 控制分组 -> 实机话题 / 消息类型。
 _GROUP_TOPICS = {"head": "/head/cmd", "arm": "/arm/cmd", "waist": "/waist/cmd"}
 _MSG_TYPES = {"head": HeadCtrl, "arm": ArmCtrl, "waist": WaistCtrl}
-#: 腿部相关分组永不在此出现（安全红线）
+# 腿部相关分组永不在此出现（安全红线）。
 FORBIDDEN_GROUPS = ("leg", "left_leg", "right_leg")
 
 
@@ -102,8 +104,8 @@ class JointSpec:
     joint: str      # URDF 关节名，如 shoulder_roll_l_joint
     group: str      # 控制分组：head / arm / waist
     motor_id: int   # 实机电机 ID
-    lower: float    # URDF 行程下限 (rad)
-    upper: float    # URDF 行程上限 (rad)
+    lower: float    # URDF 行程下限(rad)
+    upper: float    # URDF 行程上限(rad)
 
 
 class BodyAdapter:
@@ -132,6 +134,23 @@ class BodyAdapter:
         feedforward_speed_margin: float = FEEDFORWARD_SPEED_MARGIN,
         min_feedforward_speed: float = MIN_FEEDFORWARD_SPEED,
     ) -> None:
+        """初始化适配层：加载关节映射、建立三路控制通道并订阅 /robot_state。
+
+        Args:
+            node: 所属 ROS 节点，用于创建发布者/订阅者与读取日志器。
+            joint_map_file: joint_map.yaml 路径，定义关节名、分组、电机 ID 与行程。
+            soft_limit_margin_rad: 软限位相对 URDF 限位的收缩量(rad)。
+            max_step_rad: 单帧位置增量上限(rad)，抑制阶跃跳变。
+            publish_rate_hz: 关节帧名义下发频率(Hz)。
+            arm_speed/head_speed/waist_speed: 各分组配置速度上限(rad/s)。
+            arm_current/head_current/waist_current: 各分组电流上限(A)。
+            arm_control_mode: 手臂控制模式，见 MODE_POSITION / MODE_HYBRID。
+            max_follow_err_rad: 臂期望位置相对实测反馈的最大超前量(rad)。
+            arm_kp_scale/arm_kd_scale/arm_feedforward_scale: 力位混合增益与前馈缩放。
+            robot_state_topic: 关节反馈话题，默认 /robot_state。
+            feedforward_speed_margin: 位置模式运动段 spd 余量。
+            min_feedforward_speed: 位置模式 spd 绝对下限(rad/s)。
+        """
         self._node = node
         self._log = node.get_logger()
 
@@ -139,15 +158,15 @@ class BodyAdapter:
         self._max_step = float(max_step_rad)
         self._rate = float(publish_rate_hz)
         self._reserved = RESERVED_SDK
-        #: 手臂控制模式：MODE_POSITION(天轶2.5 官方做法，默认) / MODE_HYBRID(仅回退实验用)
+        # 手臂控制模式：MODE_POSITION（天轶 2.5 官方做法，默认）/ MODE_HYBRID（仅回退实验用）。
         self._arm_mode = int(arm_control_mode)
         self._max_follow_err = float(max_follow_err_rad)
-        #: 位置模式运动段 spd 的余量与绝对下限（见模块常量说明，可现场调参）
+        # 位置模式运动段 spd 的余量与绝对下限（见模块常量说明，可现场调参）。
         self._ff_margin = float(feedforward_speed_margin)
         self._min_ff_speed = float(min_feedforward_speed)
-        #: 力位混合增益/前馈缩放（实测调参旋钮）。
-        #: 增益值取自天工3.0(dex)，本机为天轶2.5，电机与减速比不同 —— 若运动中
-        #: 出现持续高频啸叫（电流环极限环/速度反馈噪声被 Kd 放大），优先下调 kp_scale。
+        # 力位混合增益/前馈缩放（实测调参旋钮）。
+        # 增益值取自天工3.0(dex)，本机为天轶2.5，电机与减速比不同 —— 若运动中
+        # 出现持续高频啸叫（电流环极限环/速度反馈噪声被 Kd 放大），优先下调 kp_scale。
         self._arm_kp_scale = float(arm_kp_scale)
         self._arm_kd_scale = float(arm_kd_scale)
         self._arm_ff_scale = float(arm_feedforward_scale)
@@ -178,7 +197,11 @@ class BodyAdapter:
 
     # ---------------------------------------------------------------- 载入与校验
     def _load_joint_map(self, path: str) -> None:
-        """载入关节映射配置文件。"""
+        """载入并校验 joint_map.yaml，构建分组、关节与臂增益索引。
+
+        校验项：禁用分组（腿部）、未知分组、重复关节、缺失/格式错误的行程。
+        任一校验失败即抛 ValueError，避免带病启动后在实机上发出危险指令。
+        """
         cfg = yaml.safe_load(open(path, "r", encoding="utf-8"))
         limits = cfg.get("limits", {})
         groups_raw = cfg.get("groups", {})
@@ -235,7 +258,7 @@ class BodyAdapter:
             self._state_count += 1
 
     def has_feedback(self) -> bool:
-        """判断是否有反馈。"""
+        """是否已收到至少一帧 /robot_state 反馈。"""
         with self._lock:
             return self._state_count > 0
 
@@ -310,6 +333,7 @@ class BodyAdapter:
 
     # ---------------------------------------------------------------- 限幅
     def _clamp(self, spec: JointSpec, pos: float, reference: Optional[float]) -> float:
+        """按软限位钳制目标角，并限制相对 reference 的单帧增量。"""
         lo, hi = spec.lower + self._margin, spec.upper - self._margin
         if lo > hi:  # 行程过窄时退回硬限位
             lo, hi = spec.lower, spec.upper
@@ -349,10 +373,11 @@ class BodyAdapter:
         pose 为「关节名 -> 目标角(rad)」的部分字典；未提供的关节沿用上一次下发值。
         每个分组必须凑齐该组全部关节才会下发（臂必须整组），否则跳过并告警。
 
-        手臂走力位混合(mode=1)：显式 Kp/Kd + 前馈速度 + 跟随误差钳制；
-        头/腰走位置模式(mode=0)：spd 为期望速度上限 —— 运动段取「轨迹瞬时速度
-        ×FEEDFORWARD_SPEED_MARGIN」，静止段取「配置速度 × speed_scale」。
-        speed_override 仅作用于位置模式分组，且优先级最高（warmup 用）。
+        手臂按 arm_control_mode 选择下发方式：
+          - 默认位置模式(mode=0)：不写 kp/kd，spd 为期望速度上限 —— 运动段取
+            「轨迹瞬时速度 × FEEDFORWARD_SPEED_MARGIN」，静止段取「配置速度 × speed_scale」；
+          - 力位混合(mode=1)：显式 Kp/Kd + 前馈速度 + 跟随误差钳制（仅回退实验用）。
+        头/腰始终为位置模式；speed_override 仅作用于位置模式分组，且优先级最高（warmup 用）。
 
         velocity 为「关节名 -> 期望角速度(rad/s)」的解析前馈速度，给定时优先使用；
         否则回退为「相对上一次下发、按实际时间差」的差分速度。解析速度没有逐帧
@@ -402,7 +427,7 @@ class BodyAdapter:
             for spec in specs:
                 target = planned[spec.joint]
                 ref = last.get(spec.joint)
-                # 前馈速度(rad/s)：优先解析速度；否则回退实际时间差的差分（首帧 -> 0）
+                # 前馈速度(rad/s)：优先解析速度；否则回退实际时间差差分（首帧取 0）。
                 if velocity is not None and spec.joint in velocity:
                     ff = float(velocity[spec.joint])
                 elif ref is not None and dt is not None:
@@ -423,7 +448,7 @@ class BodyAdapter:
                         mc.spd = -mc.spd
                 else:
                     if speed_override is not None:
-                        # warmup：上层显式指定的柔和速度上限（目标≈实测，基本不动）
+                        # warmup：上层显式指定的柔和速度上限（目标≈实测，基本不动）。
                         spd = float(speed_override)
                     elif abs(ff) < STATIONARY_FF_EPS:
                         # 轨迹静止（保持段/起止帧）：目标不动，不存在 rush-and-wait，
@@ -444,7 +469,7 @@ class BodyAdapter:
         return True
 
     def _make_msg(self, group: str, ctrls: List[MotorCtrl], hybrid: bool = False):
-        """根据 ctrls 制作 MotorCtrl 消息。"""
+        """按分组构造控制帧（Header、mode、label、reserved、ctrl 数组）。"""
         msg = _MSG_TYPES[group]()
         msg.header = Header()
         msg.header.stamp = self._node.get_clock().now().to_msg()

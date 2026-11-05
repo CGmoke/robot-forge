@@ -2,16 +2,16 @@
 """flow_command_bridge —— 遥控按键命令 -> 编排层控制指令桥（greeting_teleop）。
 
 作用：把 joy_mapper 发布的 /greeting/panel_command（std_msgs/String）里的
-     【全流程命令】转成 /greeting/control_cmd（greeting_interfaces/ConsoleCommand），
-     使【手柄按键即可启动整段大会流程】——动作与语音的同步由 orchestrator 的
+     全流程命令转成 /greeting/control_cmd（greeting_interfaces/ConsoleCommand），
+     使手柄按键即可启动整段大会流程 —— 动作与语音的同步由 orchestrator 的
      cue 步骤编排（动作比语音早 lead_s 触发），本桥不做任何时序处理。
 
 为什么需要本节点：
-     panel_command_bridge 只把 `motion:<名>` 直连到动作 Action；
+     panel_command_bridge 只把 motion:<名> 直连到动作 Action；
      而 orchestrator 订阅的是 /greeting/control_cmd（ConsoleCommand）。
-     两者话题类型不同，此前没有转换节点，导致全流程命令无法驱动讲稿。
+     两者话题类型不同，需要本桥做转换，全流程命令才能驱动讲稿。
 
-输入：/greeting/panel_command   std_msgs/String        （reliable / depth 10，契约 §8 T2）
+输入：/greeting/panel_command   std_msgs/String（reliable / depth 10，契约 §8 T2）
 输出：/greeting/control_cmd     greeting_interfaces/ConsoleCommand（reliable / depth 10）
 
 命令处理：
@@ -20,7 +20,7 @@
   · motion:<动作名>                                      -> 忽略（由 panel_command_bridge 直连动作）
   · 其余非法命令                                         -> 忽略并告警
 
-🔴 单一指挥者：本节点只转发【命令】，不调用任何 Action、不直接发布 /arm|/head|/waist/cmd。
+🔴 单一指挥者：本节点只转发命令，不调用任何 Action、不直接发布 /arm|/head|/waist/cmd。
 🔴 讲稿推进、动作与语音的时序（cue 的 lead_s）与安全预检全部由 orchestrator / 动作服务端决定。
 
 参数：
@@ -37,7 +37,7 @@ from std_msgs.msg import String
 
 from greeting_interfaces.msg import ConsoleCommand
 
-#: 全流程命令（与 ConsoleCommand.cmd 词表、joy_mapper.FLOW_COMMANDS 一致）
+# 全流程命令（与 ConsoleCommand.cmd 词表、joy_mapper.FLOW_COMMANDS 一致）。
 FLOW_COMMANDS = {"start", "pause", "resume", "next", "prev", "stop", "manual"}
 MOTION_PREFIX = "motion:"
 GOTO_PREFIX = "goto:"
@@ -47,6 +47,7 @@ class FlowCommandBridge(Node):
     """把 /greeting/panel_command 的全流程命令转成 /greeting/control_cmd 的 ConsoleCommand。"""
 
     def __init__(self) -> None:
+        """声明话题与操作人参数，建立转发端点。"""
         super().__init__("greeting_flow_bridge")
         self.declare_parameter("command_topic", "/greeting/panel_command")
         self.declare_parameter("control_topic", "/greeting/control_cmd")
@@ -68,6 +69,7 @@ class FlowCommandBridge(Node):
 
     # ------------------------------------------------------------------ 命令入口
     def _on_command(self, msg: String) -> None:
+        """解析 panel_command：goto 拆分参数，全流程词原样转发，其余忽略。"""
         raw = msg.data.strip()
         if not raw:
             return
@@ -92,6 +94,7 @@ class FlowCommandBridge(Node):
         self.get_logger().warn(f"非全流程命令，已忽略：{raw!r}")
 
     def _forward(self, cmd: str, arg: str) -> None:
+        """构造 ConsoleCommand 并发布到 /greeting/control_cmd。"""
         out = ConsoleCommand()
         out.cmd = cmd
         out.arg = arg

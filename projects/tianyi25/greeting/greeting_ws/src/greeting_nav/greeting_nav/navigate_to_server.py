@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""实机侧 NavigateTo 服务端 —— 包 /greeting/navigate_to (greeting_interfaces/action/NavigateTo)。
+"""实机侧 NavigateTo 服务端 —— 包 /greeting/navigate_to（greeting_interfaces/action/NavigateTo）。
 
-职责：接收 ``waypoint`` 点位名，走底盘 REST ``:9090`` 把机器人移到该点位，
-并按契约发布 ``navigating`` / ``arrived`` / ``retrying`` / ``relocalizing`` 反馈。
+职责：接收 waypoint 点位名，走底盘 REST :9090 把机器人移到该点位，
+并按契约发布 navigating / arrived / retrying / relocalizing 反馈。
 
 接口契约（规划方案 §7.6 / §3.3）：
-    下发 action → 轮询 GET action_id → 判定到达/超时 → 记录位姿 → 推进
+    下发 action → 轮询 GET action_id → 判定到达/超时 → 结束
     （REST 无服务端队列，必须自建任务状态机）
 
     Pre-flight          get_robot_health() + get_pose()（+ localization/status）
@@ -14,16 +14,15 @@
     固定范围边界        应用层坐标围栏（点位超出即 REJECT）
     L3 底盘守护         REST 不可达则全程原地接待
 
-与仿真桩的关系：``greeting_sim_stubs/navigate_to_server.py``（Nav2）与
-本节点（REST）**不同时运行**，二者提供同一个 ``/greeting/navigate_to`` 契约，
-编排层无需感知差异。
+与仿真桩的关系：greeting_sim_stubs/navigate_to_server.py（Nav2）与本节点（REST）
+不同时运行，二者提供同一个 /greeting/navigate_to 契约，编排层无需感知差异。
 
 🔴 安全边界（务必阅读）：
-    - 底盘 SDK **无软件急停**、无导航暂停/恢复：安全依赖物理急停 + 工作人员就近值守
-    - ``dry_run=true`` 时机器人**不会移动**，仅验证 Action 链路
-    - 本方案不能替代实机测试，最终效果必须现场验证
+    - 底盘 SDK 无软件急停、无导航暂停/恢复：安全依赖物理急停 + 工作人员就近值守；
+    - dry_run=true 时机器人不会移动，仅验证 Action 链路；
+    - 本方案不能替代实机测试，最终效果必须现场验证。
 
-参数（详见 launch/navigate_to.launch.py）：
+参数（launch 仅暴露常用项，其余使用节点默认值）：
     waypoints_file / host / rest_port / request_timeout_s / default_timeout_s
     poll_period_s / feedback_period_s / arrive_pos_tol_m / arrive_yaw_tol_deg
     still_confirm_s / still_pos_tol_m / still_yaw_tol_deg / min_confidence
@@ -51,7 +50,7 @@ from rclpy.node import Node
 from repo.projects.tianyi25.greeting.greeting_ws.src.greeting_nav.greeting_nav.chassis_client import (ChassisClient, ChassisNavError,
                                          MOVE_WITH_THETA, NavError)
 
-#: 动作状态里出现这些词（小写）即判为「显式失败」（保守策略，见模块 docstring）
+# 动作状态里出现这些词（小写）即判为「显式失败」（保守策略，见模块 docstring）。
 _FAIL_TOKENS = {"fail", "failed", "failure", "error", "cancelled", "canceled",
                 "abort", "aborted"}
 
@@ -83,6 +82,7 @@ class NavigateToServer(Node):
     """把点位名翻译成底盘 REST 导航任务的 NavigateTo 动作服务端。"""
 
     def __init__(self) -> None:
+        """初始化参数、点位表与围栏、底盘客户端及 Action 服务端。"""
         super().__init__("greeting_navigate_to")
 
         # ---------------------------------------------------- 参数声明
@@ -213,11 +213,13 @@ class NavigateToServer(Node):
             self.get_logger().warn(f"设定限速失败（忽略）: {exc}")
 
     def _in_fence(self, x: float, y: float) -> bool:
+        """判断坐标是否落在应用层软限位围栏内。"""
         return (self._fence_x[0] <= x <= self._fence_x[1]
                 and self._fence_y[0] <= y <= self._fence_y[1])
 
     # ------------------------------------------------------------ 回调
     def _on_goal(self, goal_request: NavigateTo.Goal) -> GoalResponse:
+        """点位存在且坐标未越界才接受目标。"""
         name = goal_request.waypoint
         if name not in self._waypoints:
             self.get_logger().warn(
@@ -235,10 +237,12 @@ class NavigateToServer(Node):
         return GoalResponse.ACCEPT
 
     def _on_cancel(self, _goal_handle) -> CancelResponse:
+        """接受取消请求，由轮询循环负责取消底盘动作。"""
         return CancelResponse.ACCEPT
 
     # ------------------------------------------------------------ 主流程
     def _execute(self, goal_handle) -> NavigateTo.Result:
+        """执行导航目标：预检 → 下发 → 轮询 → 重试/重定位 → 返回结果。"""
         req = goal_handle.request
         name = req.waypoint
         wp = self._waypoints.get(name)
@@ -476,12 +480,14 @@ class NavigateToServer(Node):
 
     # ------------------------------------------------------------ 工具
     def _publish_feedback(self, goal_handle, phase: str, distance: float) -> None:
+        """发布阶段与剩余距离反馈。"""
         feedback = NavigateTo.Feedback()
         feedback.phase = phase
         feedback.distance_remaining_m = float(distance)
         goal_handle.publish_feedback(feedback)
 
     def _safe_cancel(self, action_id: int) -> None:
+        """取消底盘动作；失败仅告警，不中断主流程。"""
         try:
             self._client.cancel_action([action_id])
         except ChassisNavError as exc:
@@ -489,11 +495,13 @@ class NavigateToServer(Node):
 
     @staticmethod
     def _error_text(exc: ChassisNavError) -> str:
+        """把底盘异常转成面向现场人员的一句话说明。"""
         if exc.code == NavError.CONNECTION_ERROR:
             return "底盘 REST 不可达，请全程原地接待"
         return f"底盘接口异常 {exc.code.name}: {exc.message}"
 
     def _fail(self, goal_handle, text: str) -> NavigateTo.Result:
+        """中止目标并返回失败结果。"""
         goal_handle.abort()
         result = NavigateTo.Result()
         result.success = False
@@ -502,14 +510,16 @@ class NavigateToServer(Node):
         return result
 
     def _timeout(self, goal_handle, name: str) -> NavigateTo.Result:
+        """重试耗尽后中止目标，提示现场改为原地接待。"""
         goal_handle.abort()
         result = NavigateTo.Result()
         result.success = False
-        result.message = f"导航超时：{name} 未在限定时间内到达，请原地接待"
+        result.message = f"导航未成功：{name} 未在限定时间内到达或底盘报错，请原地接待"
         self.get_logger().warn(result.message)
         return result
 
     def _cancel(self, goal_handle, name: str) -> NavigateTo.Result:
+        """标记目标已取消并返回结果。"""
         goal_handle.canceled()
         result = NavigateTo.Result()
         result.success = False
@@ -518,6 +528,7 @@ class NavigateToServer(Node):
         return result
 
     def destroy_node(self) -> bool:
+        """销毁节点前释放 HTTP 连接池。"""
         try:
             self._client.close()
         except Exception:  # noqa: BLE001 - 关闭失败不应影响退出

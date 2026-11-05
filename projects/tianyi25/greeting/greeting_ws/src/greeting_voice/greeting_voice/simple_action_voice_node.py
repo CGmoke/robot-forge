@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""simple_action_voice_node —— 平台「简单动作模式」(H右 + 连按B×N + 短按A) 的语音播报。
+"""simple_action_voice_node —— 平台「简单动作模式」(H 右 + 连按 B×N + 短按 A) 的语音播报。
 
 背景
 ----
@@ -54,16 +54,17 @@ class SimpleActionVoiceNode(Node):
     """H 右拨待命 → 连按 B 选序号 → 短按 A 触发 → TTS 播报对应文本。"""
 
     def __init__(self):
+        """声明参数、载入各序号文本并建立 SBUS/急停/TTS 端点。"""
         super().__init__('simple_action_voice_node')
 
         self.declare_parameter('sbus_topic', '/sbus_data/event')
         self.declare_parameter('tts_service', '/intelligent_interaction/tts/play')
-        #: 播报所用 TTS 实体（audio_id）：必须是 audio_config 中带 "stop": true 的文本型实体，
-        #: 否则急停时无法打断本节点的音频（纯 stop 无 audio_id 会被平台忽略）
+        # 播报所用 TTS 实体（audio_id）：必须是 audio_config 中带 "stop": true 的文本型实体，
+        # 否则急停时无法打断本节点的音频（纯 stop 无 audio_id 会被平台忽略）。
         self.declare_parameter('audio_id', 'audio_guide')
-        #: 急停命令来源：joy_mapper 发布的 /greeting/panel_command（std_msgs/String）
+        # 急停命令来源：joy_mapper 发布的 /greeting/panel_command（std_msgs/String）。
         self.declare_parameter('command_topic', '/greeting/panel_command')
-        # 连按/短按判定窗口，默认值即平台 bridge_config.yaml 的取值，改动前请同步确认两侧
+        # 连按/短按判定窗口，默认值即平台 bridge_config.yaml 的取值，改动前请同步确认两侧。
         self.declare_parameter('press_min_interval_s', 0.15)
         self.declare_parameter('press_max_interval_s', 2.0)
         self.declare_parameter('short_press_s', 1.0)
@@ -92,8 +93,8 @@ class SimpleActionVoiceNode(Node):
         self._b_last_accept = None   # 上次"被计数"的按下时刻（秒）
         self._a_press_time = None    # 本次 A 按下时刻（秒）
         self._busy = False           # 是否有 TTS 请求在途
-        self._busy_start = None
-        self._pending_text = None
+        self._busy_start = None      # 在途请求开始时刻（秒）
+        self._pending_text = None    # 待播报 (label, text)
 
         self._sub = self.create_subscription(
             SbusData, self._sbus_topic, self._on_sbus, 10)
@@ -108,12 +109,13 @@ class SimpleActionVoiceNode(Node):
         self.get_logger().info(
             f'simple_action_voice_node 启动: sbus={self._sbus_topic}, tts={self._tts_service}, '
             f'audio_id={self._audio_id}, 急停命令来自 {self._command_topic}, '
-            f'连按窗口=[{self._press_min},{self._press_max}]s, A短按<{self._short_press}s, '
+            f'连按窗口=[{self._press_min},{self._press_max}]s, A 短按<{self._short_press}s, '
             f'dry_run={self._dry_run}, 已启用文本={{{enabled}}}')
 
-    # ---------- 按键事件 ----------
+    # ---------------------------------------------------------------- 按键事件
 
     def _on_sbus(self, msg):
+        """按键事件回调：维护 H 待命状态，并分派 B 计数 / A 按下与松开。"""
         ev = msg.key_event_new
         now = time.monotonic()
 
@@ -152,6 +154,7 @@ class SimpleActionVoiceNode(Node):
             self.get_logger().debug(f'B 连按间隔 {dt:.3f}s < {self._press_min}s，抖动忽略')
 
     def _on_a_release(self, now):
+        """A 松开回调：短按且 B 计数有效时触发播报，长按则跳过。"""
         t_down = self._a_press_time
         self._a_press_time = None
         if t_down is None:
@@ -174,7 +177,7 @@ class SimpleActionVoiceNode(Node):
             return
         self._trigger_play(count, text)
 
-    # ---------- 急停 ----------
+    # ---------------------------------------------------------------- 急停
 
     def _on_command(self, msg):
         """收到急停命令（stop/manual）：打断本节点正在播报的音频。"""
@@ -196,10 +199,11 @@ class SimpleActionVoiceNode(Node):
         self._reset_busy()
         self.get_logger().warn(f'收到急停命令 {cmd!r}，已下发 TTS stop(audio_id={self._audio_id})')
 
-    # ---------- TTS 调用 ----------
+    # ---------------------------------------------------------------- TTS 调用
 
     def _trigger_play(self, index, text):
-        label = f'H右+B×{index}+A'
+        """先 query 再 append：正在播报则忽略本次，避免音频叠加。"""
+        label = f'H 右+B×{index}+A'
         if self._busy:
             self.get_logger().info(f'上一次播报请求仍在处理，忽略本次 {label} 触发')
             return
@@ -223,6 +227,7 @@ class SimpleActionVoiceNode(Node):
         self._cli.call_async(req).add_done_callback(self._on_query_done)
 
     def _on_query_done(self, future):
+        """query 结果回调：空闲则 append 排队播报。"""
         try:
             resp = future.result()
         except Exception as exc:  # 服务调用异常边界
@@ -245,6 +250,7 @@ class SimpleActionVoiceNode(Node):
         self._cli.call_async(req).add_done_callback(self._on_append_done)
 
     def _on_append_done(self, future):
+        """append 结果回调：复位 busy 并记录是否成功。"""
         label, text = self._pending_text or ('?', '')
         self._reset_busy()
         try:
@@ -257,9 +263,10 @@ class SimpleActionVoiceNode(Node):
         else:
             self.get_logger().warn(f'TTS append 未成功: status={resp.status}')
 
-    # ---------- 超时保护 ----------
+    # ---------------------------------------------------------------- 超时保护
 
     def _check_timeout(self):
+        """定时检查在途请求；超时则复位 busy，避免永久卡死。"""
         if not self._busy or self._busy_start is None:
             return
         elapsed = (self.get_clock().now() - self._busy_start).nanoseconds / 1e9
@@ -269,6 +276,7 @@ class SimpleActionVoiceNode(Node):
                 f'TTS 服务 {elapsed:.1f}s 无应答，已复位（检查 adaptive_tts 是否在运行）')
 
     def _reset_busy(self):
+        """清空在途请求状态。"""
         self._busy = False
         self._busy_start = None
         self._pending_text = None

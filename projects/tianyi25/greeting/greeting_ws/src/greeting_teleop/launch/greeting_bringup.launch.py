@@ -7,7 +7,7 @@
   3) greeting_teleop panel_command_bridge 动作直连桥（/greeting/panel_command -> /greeting/play_motion）
   4) greeting_teleop flow_command_bridge  流程命令桥（/greeting/panel_command -> /greeting/control_cmd）
   5) greeting_voice speak_action_server   /greeting/speak 动作服务端（编排层语音播报所需）
-  6) greeting_voice simple_action_voice_node 平台「简单动作模式」(H右 + 连按B×N + 短按A)
+  6) greeting_voice simple_action_voice_node 平台「简单动作模式」(H 右 + 连按 B×N + 短按 A)
                                           的语音播报（与平台动作回放并行，序号一一对应）
   7) greeting_orchestrator/orchestrator.launch.py 编排层状态机（讲稿 cue：动作与语音同步）
 
@@ -26,10 +26,10 @@
 
 手柄按键（组合键：先拨前提开关，再按 A/B/C/D）：
   H 右   = stop  （停止并回到 IDLE，安全键）
-  E上+A/B/C/D = 第 1/2/3/4 段     E下+A/B/C = 第 5/6/7 段
+  E 上+A/B/C/D = 第 1/2/3/4 段     E 下+A/B/C = 第 5/6/7 段
               （分段点播 goto:<段号>：只播该段，播完回 IDLE，不续播）
   注：整段连播 start（一键走完 7 段，动作比语音提前 1s/3s，由讲稿 lead_s 决定）
-      当前未绑定按键 —— 原 D 已改作分段键（E上 + D = 第 4 段），
+      当前未绑定按键 —— 原 D 已改作分段键（E 上 + D = 第 4 段），
       如需保留可在 teleop_map.yaml 的 keys: 另择一键置为 start（如 f_up: start）。
 
 用法：
@@ -37,17 +37,17 @@
     ros2 launch greeting_teleop greeting_bringup.launch.py speed_limit:=0.5
     ros2 launch greeting_teleop greeting_bringup.launch.py monitor:=true              # 标定模式
     ros2 launch greeting_teleop greeting_bringup.launch.py bridge_speed_scale:=0.4
-    ros2 launch greeting_teleop greeting_bringup.launch.py with_orchestrator:=false    # 只用动作快捷键
+    ros2 launch greeting_teleop greeting_bringup.launch.py with_orchestrator:=false    # 不起编排层
     ros2 launch greeting_teleop greeting_bringup.launch.py with_voice:=false          # 不起语音服务端
-    ros2 launch greeting_teleop greeting_bringup.launch.py with_simple_action_voice:=false  # 不起 H右+B×N+A 语音
+    ros2 launch greeting_teleop greeting_bringup.launch.py with_simple_action_voice:=false  # 不起 H 右+B×N+A 语音
     ros2 launch greeting_teleop greeting_bringup.launch.py with_voice:=false with_orchestrator:=false
 
 前置条件（实机）：
-    · 已 source /home/nvidia/xos/setup.bash（提供 bodyctrl_msgs / ros2_bridge_msgs）
+    · 已 source /home/nvidia/xos/setup.bash（提供 bodyctrl_msgs / ros2_bridge_msgs）；
     · 平台已上电，/sbus_data/event 有数据；按手柄 A 键完成自检后 robot_control 才使能，
       此时 /arm/cmd 才有订阅者（否则动作会被硬预检拒绝）。
 
-⚠️ 实机安全：首次调试务必低速（speed_limit≤0.5）、空载、有人守护、急停可达。
+🔴 实机安全：首次调试务必低速（speed_limit≤0.5）、空载、有人守护、急停可达。
 """
 import os
 
@@ -131,7 +131,7 @@ def generate_launch_description() -> LaunchDescription:
         # ---- 编排层参数（触发大会流程所必需）----
         DeclareLaunchArgument(
             "with_orchestrator", default_value="true",
-            description="true=同时启动编排层，G组+A/B/C/D 可分段点播（goto:<段号>）",
+            description="true=同时启动编排层，E 组+A/B/C/D 可分段点播（goto:<段号>）",
         ),
         DeclareLaunchArgument(
             "approved_script_version", default_value="1.1",
@@ -141,10 +141,10 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument(
             "with_voice", default_value="true",
             description="true=启动 /greeting/speak 动作服务端（编排层语音播报所需）"),
-        # ---- 语音：平台简单动作模式（H右 + 连按B×N + 短按A）的语音播报 ----
+        # ---- 语音：平台简单动作模式（H 右 + 连按 B×N + 短按 A）的语音播报 ----
         DeclareLaunchArgument(
             "with_simple_action_voice", default_value="true",
-            description="true=启动 simple_action_voice_node（H右+B×N+A 动作的语音）"),
+            description="true=启动 simple_action_voice_node（H 右+B×N+A 动作的语音）"),
         DeclareLaunchArgument(
             "voice_params_file",
             default_value=os.path.join(

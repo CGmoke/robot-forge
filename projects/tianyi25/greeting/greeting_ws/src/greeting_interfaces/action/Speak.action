@@ -1,12 +1,12 @@
 # goal
-string text
-bool interrupt           # true = 打断当前播报
-float32 resume_point     # 续播起始位置（0.0~1.0）
+string text              # 待播报文本
+bool interrupt           # true = 打断当前播报后再排队新文本
+float32 resume_point     # 续播起点（0.0~1.0；TTS 无定位能力，当前按从头播报）
 ---
 # result
-bool success
-string message
+bool success             # 是否成功
+string message           # 结果说明
 ---
 # feedback
-float32 progress         # 0.0 ~ 1.0
-string speaking_text
+float32 progress         # 播报进度 0.0~1.0
+string speaking_text     # 当前播报文本

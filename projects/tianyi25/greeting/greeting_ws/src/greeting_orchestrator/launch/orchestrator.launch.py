@@ -29,7 +29,7 @@ def generate_launch_description() -> LaunchDescription:
             DeclareLaunchArgument(
                 "use_sim_time",
                 default_value="true",
-                description="使用 Gazebo 的 /clock 仿真时间",
+                description="使用 Gazebo 的 /clock 仿真时间；实机由 greeting_bringup 传入 false",
             ),
             DeclareLaunchArgument(
                 "config_file",

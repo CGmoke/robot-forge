@@ -7,7 +7,7 @@
 
     动作名 -> (config/joint_map.yaml) -> 电机 ID -> /head/cmd + /arm/cmd + /waist/cmd
 
-参数（见 config/motion_params.yaml 或 launch 内直接给定）：
+参数（launch 可覆盖；未显式指定时使用节点默认值）：
     motions_file / joint_map_file / publish_rate_hz / speed_limit /
     soft_limit_margin_rad / max_step_rad / warmup_s / warmup_speed /
     warmup_current_start / warmup_kp_start / hold_s /
@@ -50,19 +50,19 @@ try:  # 仅用于「H 右档暂停待机扫视」门控；缺失时自动降级�
 except ImportError:  # pragma: no cover
     SbusData = None
 
-#: 礼仪动作的硬性速度上限（接口契约：统一 ≤0.7，避免机械感与幅度过大）
+# 礼仪动作的硬性速度上限（接口契约：统一 ≤0.7，避免机械感与幅度过大）。
 HARD_SPEED_LIMIT = 0.7
-#: feedback 最小间隔(s)
+# feedback 最小间隔(s)。
 FEEDBACK_PERIOD_S = 0.1
-#: 受控分组（腿部永不在内）
+# 受控分组（腿部永不在内）。
 ALL_GROUPS = ("head", "arm", "waist")
-#: warmup 首帧手臂力位混合 Kp 比例（相对满增益），线性 ramp 到 1.0
+# warmup 首帧手臂力位混合 Kp 比例（相对满增益），线性 ramp 到 1.0。
 WARMUP_KP_START = 0.6
-#: 待机扫视轮询周期(s)：决定"新动作到来后多久让出"与"静止多久后开扫"的粒度
+# 待机扫视轮询周期(s)：决定「新动作到来后多久让出」与「静止多久后开扫」的粒度。
 IDLE_POLL_S = 0.2
-#: 待机扫视期间只扫动的关节前缀（其余关节全程保持实测起点不动）
+# 待机扫视期间只扫动的关节前缀（其余关节全程保持实测起点不动）。
 IDLE_SCAN_PREFIXES = ("head_", "waist_")
-#: 按键事件常量：优先取消息定义中的常量，缺失时回退到 SDK 文档给的数值
+# 按键事件常量：优先取消息定义中的常量，缺失时回退到 SDK 文档给出的数值。
 if SbusData is not None:
     KEY_A_UP = getattr(SbusData, "KEY_A_UP", 1)
     KEY_A_DOWN = getattr(SbusData, "KEY_A_DOWN", 2)
@@ -82,6 +82,7 @@ class MotionLibrary:
     """读取并校验 motions.yaml，负责关键帧展开。"""
 
     def __init__(self, motions_file: str, log) -> None:
+        """加载动作表，要求至少定义 home 与一个动作。"""
         data = yaml.safe_load(Path(motions_file).read_text(encoding="utf-8"))
         self._home = {k: float(v) for k, v in (data.get("home") or {}).items()}
         self._motions = data.get("motions") or {}
@@ -92,6 +93,7 @@ class MotionLibrary:
         self._validate(motions_file, log)
 
     def _validate(self, path: str, log) -> None:
+        """检查动作关键帧是否引用了 home 中不存在的关节（仅告警，不阻断启动）。"""
         known = set(self._home)
         for name, motion in self._motions.items():
             for kf in motion.get("keyframes", []):
@@ -104,20 +106,20 @@ class MotionLibrary:
 
     @property
     def home(self) -> Dict[str, float]:
-        """返回 home 中立姿态"""
+        """返回 home 中立姿态。"""
         return dict(self._home)
 
     @property
     def names(self) -> List[str]:
-        """返回所有动作名称"""
+        """返回所有动作名称。"""
         return list(self._motions)
 
     def __contains__(self, name: str) -> bool:
-        """判断动作是否存在"""
+        """判断动作是否存在。"""
         return name in self._motions
 
     def duration(self, name: str) -> float:
-        """返回动作持续时间"""
+        """返回动作名义时长(s)，缺省 2.0。"""
         return float(self._motions[name].get("duration", 2.0))
 
     def frames(self, name: str) -> List[Tuple[float, Dict[str, float]]]:
@@ -146,6 +148,7 @@ class MotionServer(Node):
     """实机 PlayMotion Action 服务端。"""
 
     def __init__(self) -> None:
+        """初始化参数、动作库、实机适配器、Action 服务端与待机扫视。"""
         super().__init__("greeting_body_motion_server")
         share = Path(get_package_share_directory("greeting_body"))
         # ---- 动作库参数 ----
@@ -250,11 +253,11 @@ class MotionServer(Node):
         self._idle_stop = threading.Event()
         self._idle_shutdown = threading.Event()
         self._h_armed = False              # H 是否停在右档（平台简单动作待命）
-        self._voice_active = False         # 语音功能是否开启（F上+长按A 切换）
+        self._voice_active = False         # 语音功能是否开启（F 上+长按 A 切换）
         self._f_up = False                 # F 拨杆是否停在上档（语音组合键前提）
         self._a_down_t = None              # A 按下时刻（用于长按判定）
-        self._last_motion_end = time.monotonic()
-        self._idle_thread = None
+        self._last_motion_end = time.monotonic()  # 最后一个动作结束时刻（静止延时起点）
+        self._idle_thread = None           # 待机扫视后台线程
 
         self.get_logger().info(
             "实机 PlayMotion 服务端就绪: /greeting/play_motion\n"
@@ -267,7 +270,7 @@ class MotionServer(Node):
             f"    硬预检通道 {self._required_groups}；腿部电机永不下发"
         )
 
-        # ---- 按键门控：H 右档 / F上+长按A 语音开关 均订阅 /sbus_data/event ----
+        # ---- 按键门控：H 右档 / F 上+长按 A 语音开关 均订阅 /sbus_data/event ----
         if self._idle_enabled and (self._idle_pause_on_h or self._idle_pause_on_voice):
             if SbusData is None:
                 self.get_logger().warn(
@@ -293,12 +296,12 @@ class MotionServer(Node):
                 f"待机扫视已启用：动作 {self._idle_motion!r}，静止 {self._idle_delay_s:.1f}s "
                 f"后自动循环，speed_scale={self._idle_speed:.2f}，"
                 f"H 右档暂停={self._idle_pause_on_h}，"
-                f"语音( F上+长按A≥{self._voice_long_press_s:.1f}s )暂停={self._idle_pause_on_voice}"
+                f"语音( F 上+长按 A≥{self._voice_long_press_s:.1f}s )暂停={self._idle_pause_on_voice}"
             )
 
     # ---------------------------------------------------------------- Action 回调
     def _on_goal(self, goal_request) -> GoalResponse:
-        """处理动作目标请求"""
+        """校验动作名；不在动作表内则拒绝目标。"""
         if goal_request.motion_name not in self._library:
             self.get_logger().warn(
                 f"拒绝目标：未知动作 {goal_request.motion_name!r}，可用 {self._library.names}"
@@ -307,14 +310,14 @@ class MotionServer(Node):
         return GoalResponse.ACCEPT
 
     def _on_cancel(self, _goal_handle) -> CancelResponse:
-        """处理动作取消请求"""
+        """接受取消请求，由 _run 中的轮询负责平滑回中。"""
         return CancelResponse.ACCEPT
 
     def _execute(self, goal_handle) -> PlayMotion.Result:
-        """执行动作"""
+        """执行 PlayMotion 目标：抢占待机扫视、串行化下发并兜底异常。"""
         name = goal_handle.request.motion_name
         # 抢占待机扫视：先置位让扫视循环尽快让出，再取锁串行化对 BodyAdapter 的写入，
-        # 保证「动作」与「扫视」任一时刻只有一个在下发关节帧
+        # 保证「动作」与「扫视」任一时刻只有一个在下发关节帧。
         self._begin_active()
         try:
             with self._idle_lock:
@@ -331,27 +334,27 @@ class MotionServer(Node):
 
     # ---------------------------------------------------------------- 占用/扫视互斥
     def _begin_active(self) -> None:
-        """占用待机扫视，防止其他动作抢占"""
+        """标记有动作在执行（支持并发目标），令待机扫视让位。"""
         with self._active_lock:
-            self._active_goals += 1 # 计数，支持并发目标
-        self._idle_stop.set()       # 让扫视循环退出/让位
+            self._active_goals += 1  # 计数，支持并发目标
+        self._idle_stop.set()        # 让扫视循环退出/让位
 
     def _end_active(self) -> None:
-        """释放待机扫视，允许其他动作抢占"""
+        """减少在执行动作计数；归零时才允许待机扫视恢复。"""
         with self._active_lock:
             self._active_goals = max(self._active_goals - 1, 0)
             all_done = self._active_goals == 0
-        self._last_motion_end = time.monotonic()    # 重置"静止计时"，给扫视延迟缓冲
+        self._last_motion_end = time.monotonic()    # 重置「静止计时」，给扫视延迟缓冲
         if all_done:
             self._idle_stop.clear()                 # 全部结束才允许扫视恢复
 
     def _is_active(self) -> bool:
-        """判断是否有动作占用待机扫视"""
+        """当前是否有动作占用（>0 表示扫视须让位）。"""
         with self._active_lock:
             return self._active_goals > 0
 
     def _run(self, goal_handle, name: str) -> PlayMotion.Result:
-        """执行动作"""
+        """执行单个动作：预检、warmup、按时间轴插值下发并收尾回中。"""
         req = goal_handle.request
         # 服务端是最后一道闸：礼仪动作速度统一钳到 ≤0.7
         speed = min(max(float(req.speed_scale), 0.05), self._speed_limit)
@@ -453,7 +456,7 @@ class MotionServer(Node):
 
     # ---------------------------------------------------------------- 待机扫视
     def _on_sbus(self, msg) -> None:
-        """按键门控：H 右档 + F上+长按A（语音功能开/关）。"""
+        """按键门控：H 右档 + F 上+长按 A（语音功能开/关）。"""
         ev = msg.key_event_new
 
         # -- H 右档 --
@@ -472,7 +475,7 @@ class MotionServer(Node):
         elif ev in (KEY_F_MID, KEY_F_DOWN):
             self._f_up = False
 
-        # -- F上 + 长按 A：切换语音功能开关 --
+        # -- F 上 + 长按 A：切换语音功能开关 --
         if ev == KEY_A_DOWN:
             self._a_down_t = time.monotonic()
         elif ev == KEY_A_UP and self._a_down_t is not None:
@@ -482,7 +485,7 @@ class MotionServer(Node):
                 self._voice_active = not self._voice_active
                 if self._voice_active:
                     self.get_logger().info(
-                        f"语音功能开启（F上+长按A {hold:.1f}s）：待机扫视暂停，头/腰回 home 中立位"
+                        f"语音功能开启（F 上+长按 A {hold:.1f}s）：待机扫视暂停，头/腰回 home 中立位"
                     )
                 else:
                     # 语音关闭：立即放行扫视（无需再等 idle_scan_delay_s）
@@ -492,7 +495,7 @@ class MotionServer(Node):
                     )
             else:
                 self.get_logger().debug(
-                    f"A {hold:.1f}s 未构成 F上+长按A（F_up={self._f_up}），语音开关不变"
+                    f"A {hold:.1f}s 未构成 F 上+长按 A（F_up={self._f_up}），语音开关不变"
                 )
 
     def _voice_gate(self) -> bool:
@@ -618,7 +621,7 @@ class MotionServer(Node):
 
         · 非头/腰关节全程保持 held（实测起点）不动；
         · 实机位置模式命令需连续下发才生效，故回位后进入「保持」循环，
-          直到语音关闭、正式动作/H档/退出抢占为止。
+          直到语音关闭、正式动作/H 档/退出抢占为止。
         """
         home = self._library.home
         measured = self._adapter.start_pose(home)
@@ -649,7 +652,7 @@ class MotionServer(Node):
             )
             time.sleep(period)
 
-        # 持续保持中立位（实机命令需连续下发），直到语音关闭/动作或H档抢占
+        # 持续保持中立位（实机命令需连续下发），直到语音关闭/动作或 H 档抢占。
         while (self._voice_gate() and not self._idle_stop.is_set()
                and not self._is_active() and not self._h_armed
                and not self._idle_shutdown.is_set()):

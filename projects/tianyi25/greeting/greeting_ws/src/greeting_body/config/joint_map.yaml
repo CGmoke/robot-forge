@@ -1,21 +1,21 @@
-## greeting_body/config/joint_map.yaml
-##
-## URDF 关节名 -> 实机 ros2_bridge_msgs 电机 ID 映射 + 各关节 URDF 行程（rad）。
-##
-## 依据：
-##   · 关节名与行程：tianyi25_urdf/urdf/tianyi25_urdf.urdf 的 <joint>/<limit>；
-##   · 电机 ID 与行程：实机 /home/nvidia/xos/robot_control/config/control_sdk_config/
-##     config_ty2.5.yaml 的 motor_head / motor_arms_left / motor_arms_right /
-##     motor_waist_canfd / motor_waist_zeroerr —— 逐项核对，两者限位完全一致。
-##
-## 🔴 腿部电机 51 / 52 禁止下发，本表不包含。
-## 🔴 每组电机必须整组下发（左臂 7 个 + 右臂 7 个合并为一条 /arm/cmd）。
-##
-## 关节 -> 电机 ID 对照（天轶 2.5）：
-##   头部 1=head_roll(歪头) 2=head_pitch(抬头) 3=head_yaw(转头)
-##   左臂 11=肩pitch 12=肩roll 13=肩yaw 14=肘pitch 15=肘yaw 16=腕pitch 17=腕roll
-##   右臂 21=肩pitch 22=肩roll 23=肩yaw 24=肘pitch 25=肘yaw 26=腕pitch 27=腕roll
-##   腰部 31=waist_yaw 32=waist_pitch
+# greeting_body/config/joint_map.yaml
+#
+# URDF 关节名 -> 实机 ros2_bridge_msgs 电机 ID 映射 + 各关节 URDF 行程(rad)。
+#
+# 依据：
+#   · 关节名与行程：tianyi25_urdf/urdf/tianyi25_urdf.urdf 的 <joint>/<limit>；
+#   · 电机 ID 与行程：实机 /home/nvidia/xos/robot_control/config/control_sdk_config/
+#     config_ty2.5.yaml 的 motor_head / motor_arms_left / motor_arms_right /
+#     motor_waist_canfd / motor_waist_zeroerr —— 逐项核对，两者限位完全一致。
+#
+# 🔴 腿部电机 51 / 52 禁止下发，本表不包含。
+# 🔴 每组电机必须整组下发（左臂 7 个 + 右臂 7 个合并为一条 /arm/cmd）。
+#
+# 关节 -> 电机 ID 对照（天轶 2.5）：
+#   头部 1=head_roll(歪头) 2=head_pitch(抬头) 3=head_yaw(转头)
+#   左臂 11=肩pitch 12=肩roll 13=肩yaw 14=肘pitch 15=肘yaw 16=腕pitch 17=腕roll
+#   右臂 21=肩pitch 22=肩roll 23=肩yaw 24=肘pitch 25=肘yaw 26=腕pitch 27=腕roll
+#   腰部 31=waist_yaw 32=waist_pitch
 
 version: "1.0"
 
@@ -50,7 +50,7 @@ groups:
     - {joint: waist_yaw_joint,   id: 31}
     - {joint: waist_pitch_joint, id: 32}
 
-# [lower, upper] rad —— 与 URDF <limit> 一致；下发时再收缩 soft_limit_margin_rad
+# [lower, upper]，单位 rad —— 与 URDF <limit> 一致；下发时再收缩 soft_limit_margin_rad。
 limits:
   head_roll_joint:  [-0.453786, 0.453786]
   head_pitch_joint: [-0.436332, 0.436332]

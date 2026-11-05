@@ -7,10 +7,11 @@
     ros2 launch greeting_nav navigate_to.launch.py apply_speed_limit:=true
 
 前置条件（实机）：
-    1) 底盘固件在运行，REST 可达： curl http://192.168.11.10:9090/api/core/system/v1/robot/health
-    2) 本机已在底盘 IP 白名单内
-    3) 已完成现场建图与定位（get_pose() 有效）
-    4) 🔴 急停完全弹出、工作人员持急停就位（底盘 SDK 无软件急停）
+    1) 底盘固件在运行，REST 可达：
+       curl http://192.168.11.10:9090/api/core/system/v1/robot/health
+    2) 本机已在底盘 IP 白名单内；
+    3) 已完成现场建图与定位（get_pose() 有效）；
+    4) 🔴 急停完全弹出、工作人员持急停就位（底盘 SDK 无软件急停）。
 
 调试用：
     ros2 action send_goal /greeting/navigate_to greeting_interfaces/action/NavigateTo \

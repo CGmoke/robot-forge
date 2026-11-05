@@ -1,7 +1,7 @@
 string cmd               # start | pause | resume | stop | next | prev | goto | manual
-string arg
-string operator_id
+string arg               # goto 的段号等参数
+string operator_id       # 操作人标识（追溯用）
 ---
-bool success
-string message
-string current_state     # 返回当前状态与讲稿段号
+bool success             # 指令是否执行成功
+string message           # 执行结果说明
+string current_state     # 当前状态与讲稿段号

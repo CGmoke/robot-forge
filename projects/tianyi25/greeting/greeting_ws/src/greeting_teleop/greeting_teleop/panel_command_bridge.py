@@ -2,15 +2,15 @@
 """panel_command_bridge —— 遥控按键命令 -> 动作 Action 直连桥（greeting_teleop）。
 
 作用：把 joy_mapper 发布的 /greeting/panel_command（std_msgs/String）里的
-     `motion:<动作名>` 直接转成 /greeting/play_motion（PlayMotion）的 Action Goal，
-     使【手柄按键即可直接触发礼仪动作】，无需经过 orchestrator。
+     motion:<动作名> 直接转成 /greeting/play_motion（PlayMotion）的 Action Goal，
+     使手柄按键即可直接触发礼仪动作，无需经过 orchestrator。
 
-输入：/greeting/panel_command   std_msgs/String   （reliable / depth 10，契约 §8 T2）
+输入：/greeting/panel_command   std_msgs/String（reliable / depth 10，契约 §8 T2）
 输出：/greeting/play_motion     greeting_interfaces/action/PlayMotion（Action Client）
 
 命令处理：
   · motion:<动作名>  -> 发送 Action Goal（speed_scale 钳到 ≤ speed_scale_max）
-  · stop / manual    -> 取消正在执行的动作（配合 teleop 的 guard.release 中止动作）
+  · stop / manual    -> 取消正在执行的动作（遥控器 H 右 = stop）
   · 其余命令         -> 忽略（start/pause/resume/next/prev/goto 属 orchestrator 职责）
 
 🔴 单一指挥者安全：本节点只调用动作 Action，绝不直接发布 /arm|/head|/waist/cmd。
@@ -38,9 +38,9 @@ from std_msgs.msg import String
 from greeting_interfaces.action import PlayMotion
 
 MOTION_PREFIX = "motion:"
-# 礼仪硬约束：速度缩放上限
+# 礼仪硬约束：速度缩放上限。
 SPEED_SCALE_HARD_MAX = 0.7
-# 交由 orchestrator 处理、但在本桥用作文"中止动作"的全流程命令
+# 交由 orchestrator 处理、但在本桥用作「中止动作」的全流程命令。
 _CANCEL_CMDS = {"stop", "manual"}
 
 
@@ -48,6 +48,7 @@ class PanelCommandBridge(Node):
     """把 /greeting/panel_command 的 `motion:<名>` 命令转成 PlayMotion Action Goal。"""
 
     def __init__(self) -> None:
+        """钳制速度参数、建立 Action 客户端与命令订阅。"""
         super().__init__("greeting_panel_bridge")
         self.declare_parameter("command_topic", "/greeting/panel_command")
         self.declare_parameter("action_name", "/greeting/play_motion")
@@ -62,7 +63,7 @@ class PanelCommandBridge(Node):
         self._timeout = float(self.get_parameter("action_timeout_s").value)
         self._preempt = bool(self.get_parameter("preempt").value)
 
-        # 速度：上限强制 ≤0.7；默认值再取不高于上限
+        # 速度：上限强制 ≤0.7；默认值再取不高于上限（0 视为未配置，回退到硬上限）。
         req_max = abs(float(self.get_parameter("speed_scale_max").value))
         if req_max > SPEED_SCALE_HARD_MAX:
             self.get_logger().warn(
@@ -102,6 +103,7 @@ class PanelCommandBridge(Node):
 
     # ------------------------------------------------------------------ 命令入口
     def _on_command(self, msg: String) -> None:
+        """处理命令：stop/manual 取消动作，motion: 触发动作，其余忽略。"""
         cmd = msg.data.strip()
         if not cmd:
             return
@@ -148,6 +150,7 @@ class PanelCommandBridge(Node):
 
     # ------------------------------------------------------------------ 动作收发
     def _send_motion(self, name: str) -> None:
+        """确认服务端在线后下发 PlayMotion Goal。"""
         if not self._client.server_is_ready() and not self._client.wait_for_server(
             timeout_sec=self._timeout
         ):
@@ -169,6 +172,7 @@ class PanelCommandBridge(Node):
         send_future.add_done_callback(self._on_goal_response)
 
     def _on_goal_response(self, future) -> None:
+        """目标被受理后保存句柄并挂结果回调。"""
         try:
             goal_handle = future.result()
         except Exception as exc:  # noqa: BLE001 — 兜底，避免回调异常中断
@@ -181,10 +185,12 @@ class PanelCommandBridge(Node):
         goal_handle.get_result_async().add_done_callback(self._on_result)
 
     def _on_feedback(self, feedback_msg) -> None:
+        """记录动作执行进度（调试级）。"""
         progress = float(feedback_msg.feedback.progress)
         self.get_logger().debug(f"动作执行进度 {progress * 100:.0f}%")
 
     def _on_result(self, future) -> None:
+        """处理动作结果；preempt 模式下补发等待中的动作。"""
         self._goal_handle = None
         self._cancelling = False
         try:

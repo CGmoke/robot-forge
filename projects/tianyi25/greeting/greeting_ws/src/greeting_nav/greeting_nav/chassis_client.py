@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """底盘 REST 客户端 —— 天轶 2.5 底盘（knewbots 固件）的 HTTP 封装。
 
-本模块是 ``/greeting/navigate_to`` 服务端的传输层，**不含任何 ROS 概念**，
+本模块是 `/greeting/navigate_to` 服务端的传输层，不含任何 ROS 概念，
 可脱离 ROS 单独联调::
 
     python3 -c "
@@ -11,14 +11,14 @@
     print(c.get_pose())
     c.close()"
 
-蓝本：``Garden_task/zev/knewbots_sdk/knewbot_chassis_nav.py``（按本场景裁剪：
+蓝本：Garden_task/zev/knewbots_sdk/knewbot_chassis_nav.py（按本场景裁剪：
 去掉 DTC 查表、POI、虚拟轨道、shuttle、go_home 等无关能力）。
 
 接口契约（规划方案 §3.3 / §7.6）：
-    - 底盘 REST 端口 9090，默认 host 192.168.11.10
-    - 运动接口是 fire-and-forget：返回 ``action_id`` 后必须自行轮询
-    - 无软件急停、无导航暂停/恢复、无 cmd_vel 流式速度（安全只能靠物理急停）
-    - 速度硬上限 1.5 m/s / 1.5708 rad/s（超过直接拒绝，由本模块把关）
+    - 底盘 REST 端口 9090，默认 host 192.168.11.10；
+    - 运动接口是 fire-and-forget：返回 action_id 后必须自行轮询；
+    - 无软件急停、无导航暂停/恢复、无 cmd_vel 流式速度（安全只能靠物理急停）；
+    - 速度硬上限 1.5 m/s / 1.5708 rad/s（超过直接拒绝，由本模块把关）。
 """
 from __future__ import annotations
 
@@ -34,12 +34,12 @@ DEFAULT_HOST = "192.168.11.10"
 DEFAULT_REST_PORT = 9090
 DEFAULT_TIMEOUT_S = 10.0
 
-#: moveto 的 flags：边转边走（SDK MOVE_WITH_THETA）
+# moveto 的 flags：边转边走（SDK MOVE_WITH_THETA）。
 MOVE_WITH_THETA = 0x00000001
-#: moveto 的 flags：到点后再转（SDK 中 0 = rotate at start or after arrival）
+# moveto 的 flags：到点后再转（SDK 中 0 = rotate at start or after arrival）。
 MOVE_THETA_AT_END = 0
 
-#: 🔴 固件速度硬上限（超过固件会拒绝，这里提前拦截给出清晰报错）
+# 🔴 固件速度硬上限（超过固件会拒绝，这里提前拦截给出清晰报错）。
 MAX_MOVING_SPEED_MPS = 1.5
 MAX_ANGULAR_SPEED_RADPS = 1.5708
 
@@ -48,17 +48,17 @@ class NavError(IntEnum):
     """错误分类（数值沿用 knewbots_sdk，便于与厂家文档对照）。"""
 
     OK = 0
-    # 1xxx: 请求层（超时 / 参数校验）
+    # 1xxx：请求层（超时 / 参数校验）
     REQUEST_TIMEOUT = 1002
     INVALID_REQUEST = 1003
-    # 3xxx: 网络 / REST
+    # 3xxx：网络 / REST
     CONNECTION_ERROR = 3001
     HTTP_ERROR = 3002
-    # 5xxx: 业务逻辑
+    # 5xxx：业务逻辑
     WAYPOINT_NOT_FOUND = 5001
     LOCALIZATION_NOT_READY = 5002
     CHASSIS_HEALTH_ERROR = 5003
-    # 9xxx: 兜底
+    # 9xxx：兜底
     INTERNAL_ERROR = 9001
 
 
@@ -75,10 +75,10 @@ class ChassisNavError(Exception):
 
 @dataclass
 class ChassisHealth:
-    """``get_robot_health()`` 的结构化结果。
+    """`get_robot_health()` 的结构化结果。
 
-    ``base_error_ids`` 是原始 uint32 DTC 码，**不查表**（中文解读归
-    ``greeting_health`` 负责，本模块只透传）。
+    `base_error_ids` 是原始 uint32 DTC 码，不查表（本模块只透传，
+    中文解读由上层健康模块负责）。
     """
 
     has_warning: bool = False
@@ -101,7 +101,7 @@ class ChassisHealth:
 
 
 def _as_int(raw: Any) -> int:
-    """把 ``12`` / ``'12'`` / ``'0x0c'`` 统一成 int；失败抛 INTERNAL_ERROR。"""
+    """把 `12` / `'12'` / `'0x0c'` 统一成 int；失败抛 INTERNAL_ERROR。"""
     if isinstance(raw, bool):
         raise ChassisNavError(NavError.INTERNAL_ERROR,
                               f"无法解析 action_id: {raw!r}")
@@ -120,7 +120,7 @@ def _as_int(raw: Any) -> int:
 
 
 class ChassisClient:
-    """底盘 REST 客户端（仅依赖 ``requests``）。"""
+    """底盘 REST 客户端（仅依赖 requests）。"""
 
     def __init__(self, host: str = DEFAULT_HOST,
                  rest_port: int = DEFAULT_REST_PORT,
@@ -179,14 +179,16 @@ class ChassisClient:
         return resp.text
 
     def _get(self, path: str, **kwargs) -> Any:
+        """发 GET 请求。"""
         return self._request("GET", path, **kwargs)
 
     def _put(self, path: str, data: Optional[dict] = None, **kwargs) -> Any:
+        """发 PUT 请求（JSON 体）。"""
         return self._request("PUT", path, json=data, **kwargs)
 
     @staticmethod
     def _extract_action_id(result: Any) -> int:
-        """从 ``{'action_id': ...}`` 中取出 int 形式的 action_id。"""
+        """从 `{'action_id': ...}` 中取出 int 形式的 action_id。"""
         if isinstance(result, dict) and "action_id" in result:
             return _as_int(result["action_id"])
         raise ChassisNavError(NavError.INTERNAL_ERROR,
@@ -194,7 +196,7 @@ class ChassisClient:
 
     # ------------------------------------------------------ 健康 / 位姿
     def get_robot_health(self) -> ChassisHealth:
-        """``GET /api/core/system/v1/robot/health``（每次下发前的 pre-flight）。"""
+        """`GET /api/core/system/v1/robot/health`（每次下发前的 pre-flight）。"""
         data = self._get("/api/core/system/v1/robot/health")
         if not isinstance(data, dict):
             raise ChassisNavError(NavError.INTERNAL_ERROR,
@@ -214,9 +216,9 @@ class ChassisClient:
         )
 
     def get_pose(self) -> Dict[str, Any]:
-        """``GET /api/core/navigation/v1/pose`` -> dict(x, y, yaw, confidence, status)。
+        """`GET /api/core/navigation/v1/pose` -> dict(x, y, yaw, confidence, status)。
 
-        ``status`` 非 0 表示定位异常（需 ``recover_localization()``）。
+        `status` 非 0 表示定位异常（需 `recover_localization()`）。
         """
         data = self._get("/api/core/navigation/v1/pose")
         if not isinstance(data, dict):
@@ -225,10 +227,10 @@ class ChassisClient:
         return data
 
     def get_localization_status(self) -> Dict[str, Any]:
-        """``GET /api/core/slam/v1/localization/status`` -> dict(slam_type, slam_status)。
+        """`GET /api/core/slam/v1/localization/status` -> dict(slam_type, slam_status)。
 
-        slam_status: 0 正常 / 1 丢失 / 2 精度下降 / 3 异常 /
-                     4 空闲 / 5 等待重定位 / 6 重定位中 / 7 加载地图 / 8 等待传感器
+        slam_status：0 正常 / 1 丢失 / 2 精度下降 / 3 异常 /
+                     4 空闲 / 5 等待重定位 / 6 重定位中 / 7 加载地图 / 8 等待传感器。
         """
         data = self._get("/api/core/slam/v1/localization/status")
         if not isinstance(data, dict):
@@ -239,7 +241,7 @@ class ChassisClient:
     # ------------------------------------------------------ 运动
     def move_to(self, x: float, y: float, yaw: float = 0.0,
                 flags: int = MOVE_WITH_THETA) -> int:
-        """``PUT /api/core/navigation/v1/actions/moveto``，返回 ``action_id``。
+        """`PUT /api/core/navigation/v1/actions/moveto`，返回 `action_id`。
 
         Args:
             x, y: 目标位置（m，map 帧）。
@@ -258,7 +260,7 @@ class ChassisClient:
 
     def move_by(self, direction: float = 0.0, distance: int = 0,
                 move_mode: int = 0, v: float = 0.0, w: float = 0.0) -> int:
-        """``PUT /api/core/navigation/v1/actions/moveby``（相对移动，不依赖 SLAM）。
+        """`PUT /api/core/navigation/v1/actions/moveby`（相对移动，不依赖 SLAM）。
 
         本版服务端不主动调用，仅保留接口以便定位异常时脱困。
 
@@ -266,7 +268,8 @@ class ChassisClient:
             direction: 相对朝向（rad，[-PI, PI]）。
             distance: 距离（mm，[50, 5000]；0 = 不移动）。
             move_mode: 0 = 平移，1 = 原地转。
-            v: 线速度上限（m/s，0 = 不限）；w: 角速度上限（rad/s，0 = 不限）。
+            v: 线速度上限（m/s，0 = 不限）。
+            w: 角速度上限（rad/s，0 = 不限）。
         """
         if not (-math.pi <= direction <= math.pi):
             raise ChassisNavError(NavError.INVALID_REQUEST,
@@ -281,10 +284,10 @@ class ChassisClient:
         return self._extract_action_id(result)
 
     def get_action_status(self, action_id: int) -> Dict[str, Any]:
-        """``GET /api/core/motion/v1/actions/{action_id}``。
+        """`GET /api/core/motion/v1/actions/{action_id}`。
 
-        ⚠️ 该返回的字段名厂家文档未固化，**不可作为到点主判据**；
-        服务端只用它提前发现「显式失败」，到点判定以 :meth:`get_pose` 为准。
+        ⚠️ 该返回的字段名厂家文档未固化，不可作为到点主判据；
+        服务端只用它提前发现「显式失败」，到点判定以 `get_pose()` 为准。
         """
         data = self._get(f"/api/core/motion/v1/actions/{int(action_id)}")
         if not isinstance(data, dict):
@@ -292,7 +295,7 @@ class ChassisClient:
         return data
 
     def cancel_action(self, action_list: Optional[List[int]] = None) -> Dict[str, Any]:
-        """``PUT /api/core/navigation/v1/cancel_action``（空列表 = 取消全部）。
+        """`PUT /api/core/navigation/v1/cancel_action`（空列表 = 取消全部）。
 
         无「导航暂停/恢复」能力：主持人暂停 = 取消 + 记录现场，恢复时重新下发。
         """
@@ -303,14 +306,14 @@ class ChassisClient:
     # ------------------------------------------------------ 恢复 / 限速
     def recover_localization(self, x: float = 0.0, y: float = 0.0,
                              yaw: float = 0.0) -> int:
-        """``PUT /api/core/slam/v1/localization/recover``（重定位），返回 ``action_id``。"""
+        """`PUT /api/core/slam/v1/localization/recover`（重定位），返回 `action_id`。"""
         data = {"pose": {"x": float(x), "y": float(y), "yaw": float(yaw)}}
         result = self._put("/api/core/slam/v1/localization/recover", data=data)
         return self._extract_action_id(result)
 
     def set_speed_params(self, max_moving_speed: Optional[float] = None,
                          max_angular_speed: Optional[float] = None) -> None:
-        """``PUT /api/core/system/v1/parameter`` 设定**全局**速度上限。
+        """`PUT /api/core/system/v1/parameter` 设定全局速度上限。
 
         🔴 moveto 接口本身不接受速度参数，这是唯一的限速杠杆，且为全局生效。
         固件硬上限：线速度 ≤1.5 m/s、角速度 ≤1.5708 rad/s。

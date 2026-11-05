@@ -1,11 +1,12 @@
 # goal
-string motion_name       # salute_bow | wave_official | point_right | point_left
-                         # | farewell_bow | photo_pose | idle_scan
-float32 speed_scale      # ★礼仪动作统一 ≤0.7，避免机械感与幅度过大
+string motion_name       # 动作名，须存在于 greeting_body/config/motions.yaml
+                         # （如 greet_open_arms / guide_pose / point_side_right /
+                         #  point_left / welcome_present / gentle_bow / idle_scan_loop）
+float32 speed_scale      # 速度缩放；礼仪硬约束 ≤0.7
 ---
 # result
-bool success
-string message
+bool success             # 是否成功
+string message           # 结果说明
 ---
 # feedback
-float32 progress
+float32 progress         # 执行进度 0.0~1.0
