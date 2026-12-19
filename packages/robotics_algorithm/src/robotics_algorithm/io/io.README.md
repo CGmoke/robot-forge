@@ -17,7 +17,7 @@ NPZ 检测批次序列化，以及"一个 JSON 头部 + N 个二进制附件"的
 ### 2.1 第三方依赖
 
 - `numpy`（硬依赖）：`binary_envelope.py` 与 `detection_npz.py` 在模块级 `import numpy as np`。
-- `PyYAML`：`yaml_config.py` 在模块级 `import yaml`。即使用该模块需要安装 `PyYAML`（非惰性导入）。
+- `PyYAML`（可选，惰性导入）：仅 `yaml_config.py` 的 `load_yaml` / `dump_yaml` 需要，导入发生在 `_import_yaml()` 被调用时；未安装时抛出带安装提示的 `ImportError`。
 - `pyarrow`（可选，惰性导入）：仅 `binary_envelope.py` 的 `backend='arrow'` 分支需要，导入发生在 `_import_pyarrow()` 被调用时；未安装时抛出带安装提示的 `ImportError`。
 - `opencv-python`（可选，惰性导入）：仅 JPEG 辅助函数（`jpeg_to_array` / `array_to_jpeg`）需要，导入发生在 `_import_cv2()` 被调用时。
 
@@ -30,7 +30,7 @@ NPZ 检测批次序列化，以及"一个 JSON 头部 + N 个二进制附件"的
 
 三个实现文件相互独立，彼此不 import：
 
-- `yaml_config.py`：独立，仅依赖标准库 + PyYAML。
+- `yaml_config.py`：独立，仅依赖标准库（可选 PyYAML）。
 - `binary_envelope.py`：独立，仅依赖标准库 + numpy（可选 pyarrow / opencv）。
 - `detection_npz.py`：独立，仅依赖标准库 + numpy + `robotics_algorithm.geometry.boxes`。
 
@@ -66,7 +66,7 @@ NPZ 检测批次序列化，以及"一个 JSON 头部 + N 个二进制附件"的
 - `default: Mapping[str, Any] | None = None`：文件缺失且 `allow_missing=True` 时返回（副本）的映射；`None` 表示 `{}`。
 - `allow_missing: bool = False`：为 `True` 时文件缺失不算错误。
 - 返回：解析后的普通 `dict`。
-- 异常：`TypeError`（`path` 非 path-like，或 `default` 非映射）、`ValueError`（`path` 空白，或 `allow_missing` 非 bool）、`FileNotFoundError`（文件不存在且 `allow_missing=False`）、`ConfigError`（文件不可读 / 非合法 YAML / 根不是映射）。
+- 异常：`TypeError`（`path` 非 path-like，或 `default` 非映射）、`ValueError`（`path` 空白，或 `allow_missing` 非 bool）、`FileNotFoundError`（文件不存在且 `allow_missing=False`）、`ImportError`（未安装 PyYAML）、`ConfigError`（文件不可读 / 非合法 YAML / 根不是映射）。
 
 #### `dump_yaml(data, path, *, sort_keys=False) -> None`
 
@@ -74,7 +74,7 @@ NPZ 检测批次序列化，以及"一个 JSON 头部 + N 个二进制附件"的
 - `path: str | os.PathLike[str]`：目标文件，缺失的父目录会被创建。
 - `sort_keys: bool = False`：是否按键名排序。
 - 返回：`None`。
-- 异常：`TypeError`（`data` 非映射/序列、`path` 非 path-like、`sort_keys` 非 bool）、`ValueError`（`path` 空白或 `data` 是字符串/bytes）、`ConfigError`（序列化或写入失败）。
+- 异常：`TypeError`（`data` 非映射/序列、`path` 非 path-like、`sort_keys` 非 bool）、`ValueError`（`path` 空白或 `data` 是字符串/bytes）、`ImportError`（未安装 PyYAML）、`ConfigError`（序列化或写入失败）。
 
 #### `from_dict(cls, data, *, source=None, strict=False, aliases=None) -> Any`
 
