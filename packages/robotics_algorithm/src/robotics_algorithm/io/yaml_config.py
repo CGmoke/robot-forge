@@ -19,7 +19,8 @@
    配置。:func:`dump_yaml` 会在**同一目录**下写一个临时文件，并以
    :func:`os.replace` 收尾，后者在 POSIX 的单个文件系统内是原子的。
 
-模块级只导入标准库和 ``PyYAML``，因此本文件在任何环境中都可安全导入。
+模块级只导入标准库，``PyYAML`` 仅在读写 YAML 文件时惰性导入，因此在未安装
+``PyYAML`` 的环境中也可安全导入本文件及 ``io`` 子包的其他模块。
 
 环境变量覆盖
 ---------------------
@@ -65,8 +66,6 @@ import types
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence, Union, get_args, get_origin
 
-import yaml
-
 logger = logging.getLogger(__name__)
 
 __all__ = [
@@ -87,6 +86,17 @@ BOOL_TRUE_STRINGS: tuple[str, ...] = ("1", "true", "yes", "on")
 
 #: 被接受为 ``False`` 的拼写；两个元组之外的任何值都是错误。
 BOOL_FALSE_STRINGS: tuple[str, ...] = ("0", "false", "no", "off")
+
+_YAML_HINT = "pip install PyYAML"
+
+
+def _import_yaml() -> Any:
+    """按需导入 PyYAML，把缺失转化为带安装提示的 ImportError。"""
+    try:
+        import yaml  # noqa: PLC0415 - 可选依赖，延迟导入
+    except ImportError as exc:
+        raise ImportError(f"YAML 读写需要 PyYAML（{_YAML_HINT}）") from exc
+    return yaml
 
 
 class ConfigError(ValueError):
@@ -197,6 +207,7 @@ def load_yaml(
         TypeError: 如果 ``path`` 不是 path-like，或 ``default`` 不是映射。
         ValueError: 如果 ``path`` 为空白，或 ``allow_missing`` 不是 bool。
         FileNotFoundError: 如果文件不存在且 ``allow_missing`` 为 ``False``。
+        ImportError: 如果未安装 PyYAML（``pip install PyYAML``）。
         ConfigError: 如果文件不可读、不是合法 YAML，或其根不是映射。
 
     示例:
@@ -229,6 +240,7 @@ def load_yaml(
     except OSError as exc:
         raise ConfigError(f"cannot read configuration file: {exc}", path=target) from exc
 
+    yaml = _import_yaml()
     try:
         parsed = yaml.safe_load(text)
     except yaml.YAMLError as exc:
@@ -282,6 +294,7 @@ def dump_yaml(
         TypeError: 如果 ``data`` 不是映射/序列、``path`` 不是 path-like，或
             ``sort_keys`` 不是 bool。
         ValueError: 如果 ``path`` 为空白或 ``data`` 是字符串/bytes。
+        ImportError: 如果未安装 PyYAML（``pip install PyYAML``）。
         ConfigError: 如果 ``data`` 无法被 ``yaml.safe_dump`` 序列化，或文件无法
             写入。
 
@@ -302,6 +315,7 @@ def dump_yaml(
         raise TypeError(f"sort_keys must be a bool, got {type(sort_keys).__name__}: {sort_keys!r}")
     target = _as_path(path, what="path").expanduser()
 
+    yaml = _import_yaml()
     try:
         text = yaml.safe_dump(
             data if isinstance(data, (dict, list)) else dict(data),

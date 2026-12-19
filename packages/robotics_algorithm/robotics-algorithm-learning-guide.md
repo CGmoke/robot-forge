@@ -10,7 +10,7 @@
 | 包版本 | `robotics_algorithm 0.1.0` |
 | 代码规模 | 22 个模块，约 19.7k 行（含 8 个子包 `__init__.py`） |
 | 硬依赖 | `numpy`（唯一） |
-| 可选依赖 | OpenCV、PyArrow、PySerial、minimalmodbus、SciPy（全部惰性导入）、PyYAML（模块顶层导入） |
+| 可选依赖 | OpenCV、PyArrow、PySerial、minimalmodbus、SciPy（惰性导入）、PyYAML（`io.yaml_config` 惰性导入；`hardware` 模块顶层导入） |
 | 单元测试 | 128 个用例，全部通过 |
 | 构建 | `setuptools` + src 布局（`src/robotics_algorithm/`、`tests/`） |
 
@@ -90,7 +90,7 @@
 | `vision` | planes.py | 1202 | numpy（+cv2 惰性） |
 | `vision` | depth.py | 990 | numpy（+cv2 惰性） |
 | `vision` | pinhole.py | 854 | numpy |
-| `io` | yaml_config.py | 1349 | numpy 无关；**PyYAML（顶层导入）** |
+| `io` | yaml_config.py | 1349 | numpy 无关；PyYAML（惰性） |
 | `io` | binary_envelope.py | 1032 | numpy（+pyarrow/cv2 惰性） |
 | `io` | detection_npz.py | 177 | numpy + geometry |
 | `tracking` | iou_tracker.py | 268 | geometry |
@@ -269,7 +269,7 @@
 | `detection_npz.py` | 检测批次自描述压缩载荷 | `pack_detections`/`unpack_detections`，布局为 `count` + `masks(N,H,W)` + `bboxes(N,4)` + `confidences(N,)` + 各字符串字段 + `str_field_names`；**缺 `mask` 时用 `bbox_to_mask` 自动补齐**；空列表往返仍为 `[]` |
 
 - **适用**：推理进程与决策进程之间传输检测结果、图像帧协议、机器人参数管理。
-- **注意**：`yaml_config.py` **顶层 `import yaml`**（需 PyYAML）。
+- **注意**：`yaml_config.py` 已改为惰性导入 `yaml`（仅 `load_yaml` / `dump_yaml` 需要 PyYAML）。
 
 ---
 
@@ -414,7 +414,7 @@ hardware.serial_discovery.list_by_id_ports()      （列 /dev/serial/by-id）
 | --- | --- |
 | `tracking` 任意模块 | `geometry.boxes` |
 | `io.detection_npz` | `geometry.boxes`、numpy |
-| `io.yaml_config` | **PyYAML** |
+| `io.yaml_config`（`load_yaml` / `dump_yaml`） | **PyYAML**（惰性导入） |
 | `io.binary_envelope` arrow 后端 | PyArrow；JPEG 辅助需 OpenCV |
 | `gridmap.*` 区域合并 / 可视化 | OpenCV（`merge_regions_by_dilation`、`save_visualization`） |
 | `vision.pointcloud.compute_normals` | SciPy |
@@ -698,7 +698,6 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider
 | 现象 | 根因 | 定位方法 | 修复 |
 | --- | --- | --- | --- |
 | `import robotics_algorithm.hardware` 报 `ModuleNotFoundError: yaml` | `serial_discovery.py` 在**模块顶层 `import yaml`**（非惰性），而 `hardware/__init__.py` 会星号导入它 | `python -c "import robotics_algorithm.hardware"` 单独验证 | `pip install -e ".[yaml]"`（或 `pip install PyYAML`） |
-| `import robotics_algorithm.io` 报 `ModuleNotFoundError: yaml` | `yaml_config.py` 同样顶层 `import yaml`；而 `io/__init__.py` 星号导入它 | 同上，单独 `import robotics_algorithm.io.yaml_config` | 装 PyYAML |
 | `merge_regions_by_dilation` 抛 `RuntimeError`（提及 OpenCV） | 该功能与 `descent`/`save_visualization` 一样按需惰性导入 `cv2` | `python -c "import cv2"` | `pip install -e ".[vision]"` 或 `pip install opencv-python-headless` |
 | `pack(..., backend="arrow")` 抛 `ImportError` | Arrow 后端需 PyArrow | `python -c "import pyarrow"` | `pip install -e ".[vision]"`（pyarrow 在该 extra 中） |
 | `compute_normals` / `solve_numeric` 抛 `ImportError` | 需 SciPy（惰性导入） | `python -c "import scipy"` | `pip install scipy`（注意：SciPy **不在** `[vision]` extra 里） |
