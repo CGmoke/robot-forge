@@ -1,0 +1,3 @@
+# greeting_voice_bringup 配置（扁平 key: value，全部可缺省，脚本内有默认值）
+# 控制服务调用超时秒数（环境变量 VOICE_MODE_TIMEOUT_S 优先）
+health_timeout_s: 30

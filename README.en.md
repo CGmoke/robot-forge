@@ -41,7 +41,7 @@ Two design rules:
 | Project | What it is | Stack | Status |
 | --- | --- | --- | --- |
 | [`packages/robotics_algorithm`](packages/robotics_algorithm/README.md) | A Python library in 8 subpackages: 3D geometry, occupancy grids, planar inverse kinematics, pinhole vision, YAML/NPZ serialization, IoU tracking, a Modbus gripper, and subprocess bridging | Python 3.10+, numpy | ✅ **128 tests, installable** |
-| [`projects/tianyi25/greeting`](projects/tianyi25/greeting/README.md) | Full "greet / guide / farewell" flow for the Tianyi 2.5 humanoid: 6 ROS 2 packages (interfaces, upper-body motion, chassis navigation, voice, gamepad teleop, state machine) | ROS 2 Jazzy, rclpy | ⚠️ **Real-robot project — needs the hardware** |
+| [`projects/tianyi25/greeting`](projects/tianyi25/greeting/README.md) | Full "greet / guide / farewell" flow for the Tianyi 2.5 humanoid: 7 ROS 2 packages (interfaces, upper-body motion, chassis navigation, voice, voice-interaction ops, gamepad teleop, state machine) | ROS 2 Jazzy, rclpy | ⚠️ **Real-robot project — needs the hardware** |
 
 > ⚠️ About `projects/tianyi25/greeting`: this runs on a **physical** robot. It depends on a
 > vendor-supplied platform environment (a platform `setup.bash`, `ros2_bridge_msgs`,
@@ -120,13 +120,14 @@ robot-forge/
     └── tianyi25/
         └── greeting/
             ├── README.md              # Workspace overview: layering, data flow, launch entries
-            ├── greeting_ws/           # ROS 2 workspace (6 packages)
+            ├── greeting_ws/           # ROS 2 workspace (7 packages)
             │   ├── README.md          # On-robot operator guide
             │   └── src/
             │       ├── greeting_interfaces/     # msg / srv / action — bottom of the dependency graph
             │       ├── greeting_body/           # Upper-body motion action server
             │       ├── greeting_nav/            # Chassis REST navigation action server
             │       ├── greeting_voice/          # Speech output
+            │       ├── greeting_voice_bringup/  # Voice-interaction ops CLI
             │       ├── greeting_teleop/         # Gamepad gateway + command bridges
             │       └── greeting_orchestrator/   # Greeting state machine (single commander)
             └── *.md                   # Interface contract, collaboration rules, project plan

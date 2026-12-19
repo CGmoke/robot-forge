@@ -53,6 +53,7 @@ projects/tianyi25/greeting/
         ├── greeting_body/           # ② 实机上半身动作服务端（/greeting/play_motion）
         ├── greeting_nav/            # ③ 实机底盘 REST 导航服务端（/greeting/navigate_to）
         ├── greeting_voice/          # ④ 语音（/greeting/speak + 遥控 TTS 播报）
+        ├── greeting_voice_bringup/  # ⑦ 语音交互模式一键启停运维脚本
         ├── greeting_teleop/         # ⑤ 手柄（SBUS）按键网关 + 动作/流程命令桥
         └── greeting_orchestrator/   # ⑥ 迎宾状态机（唯一指挥者）
 ```
@@ -69,6 +70,7 @@ projects/tianyi25/greeting/
 | ④ | `greeting_voice` | `ament_python` | `/greeting/speak` 动作服务端 + 遥控 TTS 播报 | `greeting_interfaces`、`bodyctrl_msgs`、`interaction_msgs` |
 | ⑤ | `greeting_teleop` | `ament_python` | 按键网关 + 动作直连桥 + 流程命令桥 | `greeting_interfaces`、`bodyctrl_msgs` |
 | ⑥ | `greeting_orchestrator` | `ament_python` | 状态机，按讲稿驱动三个 Action | `greeting_interfaces` |
+| ⑦ | `greeting_voice_bringup` | `ament_python` | 语音交互模式一键启停 / 预检 / 巡检运维脚本 | `ros2cli`（运行期调平台 `interaction_msgs`） |
 
 ### 依赖与调用层级
 
@@ -128,6 +130,7 @@ greeting_interfaces ──（所有包的接口依赖，最底层）
 | `ros2 launch greeting_body motion.launch.py [speed_limit:=0.5]` | 实机上半身动作服务端（`/greeting/play_motion`） | greeting_body |
 | `ros2 launch greeting_nav navigate_to.launch.py [dry_run:=true]` | 实机底盘 REST 导航服务端（`/greeting/navigate_to`） | greeting_nav |
 | `ros2 run greeting_voice speak_action_server` / `simple_action_voice_node` | 语音播报服务端 / 简单动作语音（已含在一键全链路内，需要单跑时用） | greeting_voice |
+| `ros2 run greeting_voice_bringup voice_interaction_ctl.sh {start|stop|status}` | 平台内置语音交互模式一键启停、预检与只读巡检 | greeting_voice_bringup |
 | `ros2 launch greeting_teleop teleop.launch.py [monitor:=true]` | 仅手柄按键网关（按键标定） | greeting_teleop |
 | `ros2 launch greeting_orchestrator orchestrator.launch.py` | 迎宾状态机（单独启动） | greeting_orchestrator |
 
@@ -199,6 +202,7 @@ source /home/nvidia/xos/setup.bash
 | `greeting_body` | [README](./greeting_ws/src/greeting_body/README.md) |
 | `greeting_nav` | [README](./greeting_ws/src/greeting_nav/README.md) |
 | `greeting_voice` | [README](./greeting_ws/src/greeting_voice/README.md) |
+| `greeting_voice_bringup` | [README](./greeting_ws/src/greeting_voice_bringup/README.md) |
 | `greeting_teleop` | [README](./greeting_ws/src/greeting_teleop/README.md) |
 | `greeting_orchestrator` | [README](./greeting_ws/src/greeting_orchestrator/README.md) |
 

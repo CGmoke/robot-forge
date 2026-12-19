@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>greeting_voice_bringup</name>
+  <version>0.1.0</version>
+  <description>语音交互模式一键启停：对平台内置语音交互系统做环境预检、调用控制服务开/关模式与只读巡检（start/stop/status）。不管理平台服务生命周期，不启动仿真，不构建。</description>
+  <maintainer email="293778227+kingdream-cn@users.noreply.github.com">King Dream</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <exec_depend>ros2cli</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
