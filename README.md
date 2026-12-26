@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
 [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy-22314E.svg)](https://docs.ros.org/en/jazzy/)
-[![tests](https://img.shields.io/badge/tests-128%20passed-brightgreen.svg)](packages/robotics_algorithm/tests)
+[![tests](https://img.shields.io/badge/tests-161%20passed-brightgreen.svg)](packages/robotics_algorithm/tests)
 [![CI](https://github.com/CGmoke/robot-forge/actions/workflows/python-ci.yml/badge.svg)](https://github.com/CGmoke/robot-forge/actions/workflows/python-ci.yml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
@@ -39,7 +39,7 @@ RobotForge 是一个面向机器人软件开发的 **monorepo**。它把两类�
 
 | 项目 | 是什么 | 技术栈 | 状态 |
 | --- | --- | --- | --- |
-| [`packages/robotics_algorithm`](packages/robotics_algorithm/README.md) | 8 个子包的 Python 构建块：3D 几何、占据栅格、平面逆运动学、针孔视觉、YAML/NPZ 序列化、IoU 跟踪、Modbus 夹爪、子进程桥接 | Python 3.10+ · numpy | ✅ **128 个单测，可安装** |
+| [`packages/robotics_algorithm`](packages/robotics_algorithm/README.md) | 8 个子包的 Python 构建块：3D 几何、占据栅格、平面逆运动学、针孔视觉、YAML/NPZ 序列化、IoU 跟踪、Modbus 夹爪、子进程桥接 | Python 3.10+ · numpy | ✅ **161 个单测，可安装** |
 | [`projects/tianyi25/greeting`](projects/tianyi25/greeting/README.md) | 天轶 2.5 人形机器人「迎宾 / 引导 / 送别」全流程：7 个 ROS 2 包（接口 / 上半身动作 / 底盘导航 / 语音 / 语音交互运维 / 手柄 / 状态机） | ROS 2 Jazzy · rclpy | ⚠️ **实机工程，无真机跑不通** |
 
 > ⚠️ 关于 `projects/tianyi25/greeting`：这是跑在**真机**上的工程，依赖厂商随设备提供的
@@ -55,7 +55,7 @@ RobotForge 是一个面向机器人软件开发的 **monorepo**。它把两类�
 git clone https://github.com/CGmoke/robot-forge.git
 cd robot-forge/packages/robotics_algorithm
 python -m pip install -e ".[test]"
-python -m pytest          # 期望 128 passed
+python -m pytest          # 期望 161 passed
 ```
 
 ```python
@@ -111,7 +111,7 @@ robot-forge/
 │       ├── robotics-algorithm-learning-guide.md   # 全模块学习指南
 │       ├── pyproject.toml
 │       ├── src/robotics_algorithm/    # geometry / gridmap / motion / vision / io / tracking / hardware / runtime
-│       └── tests/                     # 128 个单测
+│       └── tests/                     # 161 个单测
 └── projects/                          # 可公开的机器人工程
     ├── README.md                      # 目录约定、什么能放 / 不能放
     └── tianyi25/
@@ -142,6 +142,7 @@ robot-forge/
 | 文档 | 内容 |
 | --- | --- |
 | [`packages/robotics_algorithm/README.md`](packages/robotics_algorithm/README.md) | 模块索引、安装方式与 API 概览 |
+| [YOLO OBB 三分支路由](packages/robotics_algorithm/src/robotics_algorithm/vision/yolo-obb-workflow.md) | 音圈缺陷检测案例、NumPy 路由实现、ONNX 子图对照与技术局限 |
 | [`robotics-algorithm-learning-guide.md`](packages/robotics_algorithm/robotics-algorithm-learning-guide.md) | 全模块学习指南（导读式，适合入门） |
 | [`projects/tianyi25/greeting/README.md`](projects/tianyi25/greeting/README.md) | 迎宾工程总览：包分层、数据流、常用启动入口 |
 | [`接口契约冻结表.md`](projects/tianyi25/greeting/接口契约冻结表.md) | 接口名 / 字段 / QoS / 语义 / 状态机 |

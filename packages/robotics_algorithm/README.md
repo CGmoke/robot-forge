@@ -18,7 +18,7 @@
 cd packages/robotics_algorithm
 python -m pip install -e .                          # 仅核心依赖
 python -m pip install -e ".[vision,hardware,yaml,test]"   # 含可选依赖
-python -m pytest                                    # 128 个单测
+python -m pytest                                    # 161 个单测
 ```
 
 不安装也可以直接用 —— 把 `src/` 加进 `PYTHONPATH` 即可：
@@ -54,11 +54,14 @@ PYTHONPATH=src python -c "from robotics_algorithm.geometry.boxes import iou; pri
 
 ### vision
 
+训练与融合实践：[YOLO OBB 三分支按类路由方案](src/robotics_algorithm/vision/yolo-obb-workflow.md)。
+
 | 模块                                     | 内容                                 |
 | -------------------------------------- | ---------------------------------- |
 | `robotics_algorithm.vision.pinhole`    | 针孔相机内参、像素到射线、3D 投影。                |
 | `robotics_algorithm.vision.depth`      | 深度采样（中位数 / 均值 / 分位数）、深度渲染、边界框重叠检查。 |
 | `robotics_algorithm.vision.pointcloud` | 点云的反投影、降采样、滤波与坐标变换。                |
+| `robotics_algorithm.vision.obb_routing` | 对齐 OBB 候选的类别路由、条件加权；纯 NumPy，附 ONNX 路由数值对照示例。 |
 | `robotics_algorithm.vision.planes`     | 最小二乘平面拟合、射线-平面求交、地面采样。             |
 
 ### io

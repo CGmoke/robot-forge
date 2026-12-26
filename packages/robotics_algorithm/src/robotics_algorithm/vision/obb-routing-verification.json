@@ -1,0 +1,99 @@
+{
+  "scope": "synthetic routing subgraph equivalence; no detector inference or mAP evaluation",
+  "onnx_version": "1.24.0",
+  "numpy_version": "2.5.5",
+  "model_sha256": "149346fbf36948beaa6a3bfa81f75be1dd1c186d4bf9f73f76d64370fff8405d",
+  "model_bytes": 116956877,
+  "routing_node_count": 37,
+  "observed_weights": [
+    0.6000000238418579,
+    0.30000001192092896,
+    0.10000000149011612
+  ],
+  "class_routes": [
+    null,
+    0,
+    1,
+    null,
+    2,
+    null
+  ],
+  "blend_class": 3,
+  "cases": [
+    {
+      "name": "random_seed_0",
+      "shape": [
+        1,
+        11,
+        8400
+      ],
+      "max_abs_error": 0.0,
+      "passed": true
+    },
+    {
+      "name": "random_seed_1",
+      "shape": [
+        1,
+        11,
+        8400
+      ],
+      "max_abs_error": 0.0,
+      "passed": true
+    },
+    {
+      "name": "random_seed_7",
+      "shape": [
+        1,
+        11,
+        8400
+      ],
+      "max_abs_error": 0.0,
+      "passed": true
+    },
+    {
+      "name": "all_scores_tied",
+      "shape": [
+        1,
+        11,
+        8
+      ],
+      "max_abs_error": 0.0,
+      "passed": true
+    },
+    {
+      "name": "structured_two_batches",
+      "shape": [
+        2,
+        11,
+        8
+      ],
+      "max_abs_error": 0.0,
+      "passed": true
+    }
+  ],
+  "standalone_comparison": {
+    "sha256": "81ec879887e1d97a494ea78d4c4c16c3f8e9aa8d7e0adc9d21ea17c54aa6733f",
+    "initializer_count": 193,
+    "branches": [
+      {
+        "branch": 0,
+        "initializer_count": 193,
+        "matching_named_tensors": 193,
+        "all_initializers_identical": true
+      },
+      {
+        "branch": 1,
+        "initializer_count": 193,
+        "matching_named_tensors": 2,
+        "all_initializers_identical": false
+      },
+      {
+        "branch": 2,
+        "initializer_count": 214,
+        "matching_named_tensors": 8,
+        "all_initializers_identical": false
+      }
+    ],
+    "scope": "initializer names, dtype, shape and raw_data only; not full graph equivalence"
+  }
+}
