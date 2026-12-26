@@ -40,7 +40,7 @@ RobotForge 是一个面向机器人软件开发的 **monorepo**。它把两类�
 | 项目 | 是什么 | 技术栈 | 状态 |
 | --- | --- | --- | --- |
 | [`packages/robotics_algorithm`](packages/robotics_algorithm/README.md) | 8 个子包的 Python 构建块：3D 几何、占据栅格、平面逆运动学、针孔视觉、YAML/NPZ 序列化、IoU 跟踪、Modbus 夹爪、子进程桥接 | Python 3.10+ · numpy | ✅ **128 个单测，可安装** |
-| [`projects/tianyi25/greeting`](projects/tianyi25/greeting/README.md) | 天轶 2.5 人形机器人「迎宾 / 引导 / 送别」全流程：6 个 ROS 2 包（接口 / 上半身动作 / 底盘导航 / 语音 / 手柄 / 状态机） | ROS 2 Jazzy · rclpy | ⚠️ **实机工程，无真机跑不通** |
+| [`projects/tianyi25/greeting`](projects/tianyi25/greeting/README.md) | 天轶 2.5 人形机器人「迎宾 / 引导 / 送别」全流程：7 个 ROS 2 包（接口 / 上半身动作 / 底盘导航 / 语音 / 语音交互运维 / 手柄 / 状态机） | ROS 2 Jazzy · rclpy | ⚠️ **实机工程，无真机跑不通** |
 
 > ⚠️ 关于 `projects/tianyi25/greeting`：这是跑在**真机**上的工程，依赖厂商随设备提供的
 > 平台环境（平台 `setup.bash`、`ros2_bridge_msgs`、`bodyctrl_msgs`）与一台真实的天轶 2.5。
@@ -118,13 +118,14 @@ robot-forge/
         └── greeting/
             ├── README.md              # 工作空间总览：分层、数据流、启动入口
             ├── 接口契约冻结表.md        # 接口的唯一事实来源（内网地址已脱敏）
-            └── greeting_ws/           # ROS 2 工作空间（6 个包 + systemd 自启脚本）
+            └── greeting_ws/           # ROS 2 工作空间（7 个包 + systemd 自启脚本）
                 ├── README.md          # 实机操作指南
                 └── src/
                     ├── greeting_interfaces/     # msg / srv / action，依赖最底层
                     ├── greeting_body/           # 上半身动作服务端
                     ├── greeting_nav/            # 底盘 REST 导航服务端
                     ├── greeting_voice/          # 语音播报
+                    ├── greeting_voice_bringup/  # 语音交互模式启停运维脚本
                     ├── greeting_teleop/         # 手柄网关 + 命令桥
                     └── greeting_orchestrator/   # 迎宾状态机（唯一指挥者）
 ```

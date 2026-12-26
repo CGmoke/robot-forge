@@ -47,7 +47,7 @@ source install/setup.bash
 
 ```bash
 ros2 pkg list | grep greeting
-# → greeting_interfaces greeting_orchestrator greeting_body greeting_voice greeting_teleop greeting_nav
+# → greeting_interfaces greeting_orchestrator greeting_body greeting_voice greeting_voice_bringup greeting_teleop greeting_nav
 ```
 
 > ⚠️ `--symlink-install` 下改 `config/*.yaml`（讲稿、动作表）**无需重新编译**；
@@ -381,4 +381,5 @@ kill <PID> [<PID> ...]
 | [greeting_body/README.md](src/greeting_body/README.md) | 实机上半身动作服务端 |
 | [greeting_nav/README.md](src/greeting_nav/README.md) | 实机底盘 REST 导航服务端 |
 | [greeting_voice/README.md](src/greeting_voice/README.md) | 语音（遥控触发 + `/greeting/speak`） |
+| [greeting_voice_bringup/README.md](src/greeting_voice_bringup/README.md) | 语音交互模式一键启停 / 预检 / 巡检运维脚本 |
 | [greeting_teleop/README.md](src/greeting_teleop/README.md) | 手柄（SBUS）按键网关 |
