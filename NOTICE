@@ -29,6 +29,7 @@ CI 与社区配置 —— **均为本项目作者原创**，采用 [Apache Licen
 | 依赖 | 许可 |
 | --- | --- |
 | NumPy | BSD-3-Clause |
+| ONNX（仅本地模型路由验证示例，可选） | Apache-2.0 |
 | PyYAML | MIT |
 | pytest | MIT |
 | opencv-python-headless（可选） | Apache-2.0 |

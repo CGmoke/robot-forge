@@ -8,6 +8,8 @@
 
 ### 新增
 
+- `vision.obb_routing`：OBB 候选的按类路由与条件加权，附音圈缺陷检测案例、合成示例、ONNX 路由对照脚本及单元测试
+
 - 仓库根 `README.md`：定位、模块索引、快速开始、结构说明、文档索引与路线图
 - [`NOTICE`](NOTICE)：版权与来源声明
 - `CONTRIBUTING.md`、`CHANGELOG.md`、`.github/` 下的 CI 与 issue / PR 模板

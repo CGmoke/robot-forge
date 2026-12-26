@@ -8,7 +8,7 @@ one monorepo, two layers: a library you can install, and a project that runs on 
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
 [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy-22314E.svg)](https://docs.ros.org/en/jazzy/)
-[![tests](https://img.shields.io/badge/tests-128%20passed-brightgreen.svg)](packages/robotics_algorithm/tests)
+[![tests](https://img.shields.io/badge/tests-161%20passed-brightgreen.svg)](packages/robotics_algorithm/tests)
 [![CI](https://github.com/CGmoke/robot-forge/actions/workflows/python-ci.yml/badge.svg)](https://github.com/CGmoke/robot-forge/actions/workflows/python-ci.yml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
@@ -40,7 +40,7 @@ Two design rules:
 
 | Project | What it is | Stack | Status |
 | --- | --- | --- | --- |
-| [`packages/robotics_algorithm`](packages/robotics_algorithm/README.md) | A Python library in 8 subpackages: 3D geometry, occupancy grids, planar inverse kinematics, pinhole vision, YAML/NPZ serialization, IoU tracking, a Modbus gripper, and subprocess bridging | Python 3.10+, numpy | ✅ **128 tests, installable** |
+| [`packages/robotics_algorithm`](packages/robotics_algorithm/README.md) | A Python library in 8 subpackages: 3D geometry, occupancy grids, planar inverse kinematics, pinhole vision, YAML/NPZ serialization, IoU tracking, a Modbus gripper, and subprocess bridging | Python 3.10+, numpy | ✅ **161 tests, installable** |
 | [`projects/tianyi25/greeting`](projects/tianyi25/greeting/README.md) | Full "greet / guide / farewell" flow for the Tianyi 2.5 humanoid: 7 ROS 2 packages (interfaces, upper-body motion, chassis navigation, voice, voice-interaction ops, gamepad teleop, state machine) | ROS 2 Jazzy, rclpy | ⚠️ **Real-robot project — needs the hardware** |
 
 > ⚠️ About `projects/tianyi25/greeting`: this runs on a **physical** robot. It depends on a
@@ -58,7 +58,7 @@ Two design rules:
 git clone https://github.com/CGmoke/robot-forge.git
 cd robot-forge/packages/robotics_algorithm
 python -m pip install -e ".[test]"
-python -m pytest          # expect 128 passed
+python -m pytest          # expect 161 passed
 ```
 
 ```python
@@ -114,7 +114,7 @@ robot-forge/
 │       ├── robotics-algorithm-learning-guide.md   # Full learning guide
 │       ├── pyproject.toml
 │       ├── src/robotics_algorithm/    # geometry / gridmap / motion / vision / io / tracking / hardware / runtime
-│       └── tests/                     # 128 unit tests
+│       └── tests/                     # 161 unit tests
 └── projects/                          # Publishable robot projects
     ├── README.md                      # Directory conventions: what may / may not go here
     └── tianyi25/
@@ -151,6 +151,7 @@ robot-forge/
 | [`greeting_ws/README.md`](projects/tianyi25/greeting/greeting_ws/README.md) | On-robot operator guide: setup, build, launch, trigger, debug (Chinese) |
 | [`projects/README.md`](projects/README.md) | What may and may not go under `projects/` |
 | [`docs/adding-a-project.md`](docs/adding-a-project.md) | Directory conventions, README template, and IP self-check (Chinese) |
+| [Three-branch OBB routing](packages/robotics_algorithm/src/robotics_algorithm/vision/yolo-obb-workflow.md) | NumPy reference, synthetic example, ONNX subgraph verification and limitations (Chinese) |
 | [`NOTICE`](NOTICE) | Copyright and provenance |
 | [`.github`](.github/) | What CI runs, how to file issues and PRs |
 

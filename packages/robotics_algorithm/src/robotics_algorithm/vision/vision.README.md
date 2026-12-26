@@ -5,23 +5,31 @@
 （导入时），OpenCV 与 SciPy 均为按需惰性导入，因此可以在无 ROS、无图形界面的
 服务器环境中使用。
 
-子包由四个模块组成：
+子包由五个模块组成：
 
+- `obb_routing.py`：对齐 OBB 候选张量的类别路由与条件加权；
 - `pinhole.py`：针孔相机模型（内参、反投影、投影、射线）；
 - `depth.py`：深度图的采样、渲染与区域辅助；
 - `pointcloud.py`：点云的采样、精简、滤波、变换与导出；
 - `planes.py`：平面拟合、射线-平面求交与相对地面的测量。
 
-`__init__.py` 通过 `from .xxx import *` 再导出四个模块的公开接口，并设置
-`__all__ = ["depth", "pinhole", "planes", "pointcloud"]`，因此可以用
+`__init__.py` 通过 `from .xxx import *` 再导出五个模块的公开接口，并设置
+`__all__ = ["depth", "pinhole", "planes", "pointcloud", "obb_routing"]`，因此可以用
 `from robotics_algorithm.vision import Intrinsics, sample_depth, ...` 直接使用。
 
 ---
+
+## 检测训练实践
+
+[YOLO OBB 音圈缺陷检测：从单模型到三分支按类路由](yolo-obb-workflow.md)：
+介绍数据检查、三分支路由配置、条件加权与 ONNX 部署，
+附 NumPy 实现、合成示例、数值对照报告及消融实验设计。
 
 ## 1. 模块总览
 
 | 文件 | 主要职责 | 对外公开接口 |
 | --- | --- | --- |
+| `obb_routing.py` | 在对齐的解码后 OBB 候选上做类别路由；支持条件加权，后续由调用方做旋转 NMS | `route_obb_predictions` |
 | `pinhole.py` | 针孔相机模型：内参数据类，像素↔三维点的双向转换，视线射线，彩色/深度像素坐标换算 | `Intrinsics`、`pixel_to_3d`、`pixel_to_3d_batch`、`project`、`project_batch`、`ray_direction`、`pixel_to_depth_pixel` |
 | `depth.py` | 深度图采样与单位换算，有效掩码，区域（包围框）辅助，伪彩色渲染，框内颜色比例 | `HSV_GRASS_GREEN`、`DepthLimits`、`infer_depth_scale`、`valid_mask`、`depth_to_meters`、`sample_depth`、`bbox_depth`、`render_depth`、`relative_box`、`color_ratio_in_bbox` |
 | `pointcloud.py` | 深度图→点云的反投影与采样，体素降采样与几何滤波，坐标系变换，法线估计，PLY 导出，封装处理器 | `backproject_depth`、`grid_sample`、`random_sample`、`voxel_downsample`、`filter_by_height`、`filter_by_horizontal_distance`、`transform_points`、`transform_points_by`、`compute_normals`、`write_ply`、`PointCloudProcessor`（另含 `SAMPLING_MODES`） |
@@ -35,7 +43,7 @@
 
 | 依赖 | 引入方式 | 使用位置 |
 | --- | --- | --- |
-| `numpy` | 模块导入时 | 全部四个模块 |
+| `numpy` | 模块导入时 | 全部五个模块 |
 | `cv2`（OpenCV） | 惰性导入 | `depth.render_depth`、`depth.color_ratio_in_bbox`、`planes.fit_ellipse_to_points` |
 | `scipy.spatial` | 惰性导入 | `pointcloud.compute_normals`（KD-tree 近邻搜索） |
 
@@ -48,8 +56,8 @@
 
 ### 2.3 子包内部调用层级
 
-- `pinhole.py`：叶子模块，**不依赖**其他三个模块。
-- `depth.py`：叶子模块，**不依赖**其他三个模块。
+- `pinhole.py`：叶子模块，**不依赖**其他模块。
+- `depth.py`：叶子模块，**不依赖**其他模块。
 - `pointcloud.py` **依赖**：
   - `depth.valid_mask`（采样时做深度范围过滤）；
   - `pinhole.Intrinsics`、`pinhole.pixel_to_3d_batch`（反投影）。
@@ -331,3 +339,16 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/home/moke/Coding/Garden \
 ```
 
 无第三方测试框架或额外依赖需求；OpenCV/SciPy 相关的用例在其未安装时会自行跳过。
+
+## 7. OBB 候选路由
+
+`obb_routing.route_obb_predictions` 接收相同 shape/dtype 的浮点数组，布局为
+`(B, 4+C+1, N)`，通道为 `cx, cy, w, h, C 个类别概率, angle`。
+返回同形状的新数组。`class_routes` 用分支编号指定每一初选类别的来源，
+`None` 表示保留最高置信度候选；可选 `blend_class` 与 `blend_weights`
+开启该类别的一致性条件加权。配置、非有限值和概率范围错误会抛出
+`ValueError`，非浮点数组或非法索引类型会抛出 `TypeError`。
+
+该模块只依赖 NumPy，不依赖 Ultralytics 或 ONNX，不执行模型推理、候选匹配或 NMS。
+候选顺序、坐标和角度约定需由调用者保证一致。完整使用示例、技术限制及验证步骤见
+[方案正文](yolo-obb-workflow.md)。
