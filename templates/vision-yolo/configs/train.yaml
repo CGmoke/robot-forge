@@ -1,0 +1,12 @@
+# 训练超参唯一真源（示例骨架，待按数据规模补全）
+seed: 0
+# model: <base-model>
+# imgsz: 640
+# epochs: 100
+# batch: 8
+# data: configs/dataset.yaml
+# project: runs
+# name: baseline
+# 左右语义相关的类别：确认前先关闭翻转增强
+# fliplr: 0
+# flipud: 0

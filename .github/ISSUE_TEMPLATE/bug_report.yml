@@ -15,7 +15,9 @@ body:
       label: 涉及哪个部分
       options:
         - packages/robotics_algorithm（Python 复用库）
-        - 仓库本身（文档 / CI / 结构）
+        - robots/ 下的机型或机器人案例
+        - vision/ 下的视觉案例
+        - 仓库本身（文档 / CI / 结构 / tools）
         - 其他
     validations:
       required: true

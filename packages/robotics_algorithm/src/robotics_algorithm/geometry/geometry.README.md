@@ -271,21 +271,21 @@ print(np.allclose(r3.rotation_between([1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
 与 `pythonpath=[".."]`）：
 
 ```bash
-cd /home/moke/Coding/Garden/robotics_algorithm
+cd packages/robotics_algorithm
 PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/test_boxes.py tests/test_rotations3d.py -q -p no:cacheprovider
 ```
 
 运行本子包内的 doctest（需把仓库根目录加入 `PYTHONPATH` 以便 `import robotics_algorithm...` 解析）：
 
 ```bash
-cd /home/moke/Coding/Garden
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/home/moke/Coding/Garden \
-  python3 -m pytest --doctest-modules robotics_algorithm/geometry -q -p no:cacheprovider
+cd packages/robotics_algorithm
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src \
+  python3 -m pytest --doctest-modules src/robotics_algorithm/geometry -q -p no:cacheprovider
 ```
 
 仅做语法检查：
 
 ```bash
-cd /home/moke/Coding/Garden/robotics_algorithm
+cd packages/robotics_algorithm/src/robotics_algorithm
 python3 -m py_compile geometry/boxes.py geometry/rotations3d.py geometry/__init__.py
 ```

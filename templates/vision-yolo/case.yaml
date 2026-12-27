@@ -1,0 +1,10 @@
+id: {{CASE_ID}}
+title: {{TITLE}}
+kind: {{KIND}}
+status: {{STATUS}}
+summary: {{SUMMARY}}
+# 可选：入口命令（键名自定，值必须是字符串）
+# entries:
+#   prepare: python3 scripts/prepare_data.py
+#   train: python3 scripts/train.py --config configs/train.yaml
+#   verify: python3 -m pytest tests

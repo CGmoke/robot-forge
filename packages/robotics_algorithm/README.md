@@ -54,7 +54,7 @@ PYTHONPATH=src python -c "from robotics_algorithm.geometry.boxes import iou; pri
 
 ### vision
 
-训练与融合实践：[YOLO OBB 三分支按类路由方案](src/robotics_algorithm/vision/yolo-obb-workflow.md)。
+训练与融合实践：[YOLO OBB 三分支按类路由方案](../../vision/yolo/coil-defect-obb/docs/yolo-obb-workflow.md)。
 
 | 模块                                     | 内容                                 |
 | -------------------------------------- | ---------------------------------- |

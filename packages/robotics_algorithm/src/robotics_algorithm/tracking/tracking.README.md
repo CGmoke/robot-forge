@@ -240,21 +240,21 @@ for bbox in ([0, 0, 10, 10], [1, 1, 11, 11], [2, 2, 12, 12]):
 单元测试（`robotics_algorithm/pyproject.toml` 已配置 `testpaths` 与 `pythonpath`）：
 
 ```bash
-cd /home/moke/Coding/Garden/robotics_algorithm
+cd packages/robotics_algorithm
 PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/test_tracking.py -q -p no:cacheprovider
 ```
 
 运行本子包的 doctest（需把仓库根目录加入 `PYTHONPATH` 以便 `import robotics_algorithm...` 解析）：
 
 ```bash
-cd /home/moke/Coding/Garden
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/home/moke/Coding/Garden \
-  python3 -m pytest --doctest-modules robotics_algorithm/tracking -q -p no:cacheprovider
+cd packages/robotics_algorithm
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src \
+  python3 -m pytest --doctest-modules src/robotics_algorithm/tracking -q -p no:cacheprovider
 ```
 
 仅做语法检查：
 
 ```bash
-cd /home/moke/Coding/Garden/robotics_algorithm
+cd packages/robotics_algorithm/src/robotics_algorithm
 python3 -m py_compile tracking/iou_tracker.py tracking/stable_streak.py tracking/__init__.py
 ```

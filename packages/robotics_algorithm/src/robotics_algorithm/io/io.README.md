@@ -357,20 +357,20 @@ assert unpack_detections(data)[0]["confidence"] == 0.5
 在子包目录内运行单元测试（`PYTHONDONTWRITEBYTECODE=1` 与 `-p no:cacheprovider` 用于避免在受限环境中写入缓存目录）：
 
 ```bash
-cd /home/moke/Coding/Garden/robotics_algorithm
+cd packages/robotics_algorithm
 PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/test_io.py tests/test_detection_npz.py -q -p no:cacheprovider
 ```
 
 运行本子包全部模块的 doctest：
 
 ```bash
-cd /home/moke/Coding/Garden
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/home/moke/Coding/Garden python3 -m pytest --doctest-modules robotics_algorithm/io -q -p no:cacheprovider
+cd packages/robotics_algorithm
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m pytest --doctest-modules src/robotics_algorithm/io -q -p no:cacheprovider
 ```
 
 语法检查：
 
 ```bash
-cd /home/moke/Coding/Garden/robotics_algorithm
+cd packages/robotics_algorithm/src/robotics_algorithm
 python3 -m py_compile io/__init__.py io/yaml_config.py io/binary_envelope.py io/detection_npz.py
 ```

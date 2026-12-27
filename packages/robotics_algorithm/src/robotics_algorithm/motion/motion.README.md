@@ -230,15 +230,15 @@ from robotics_algorithm.motion import PlanarTwoLink, PlanarTwoLinkIK, BrakingPro
 在 `robotics_algorithm` 目录下运行单元测试：
 
 ```bash
-cd /home/moke/Coding/Garden/robotics_algorithm
+cd packages/robotics_algorithm
 PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/test_motion.py tests/test_speed_profile.py -q -p no:cacheprovider
 ```
 
 在仓库根目录运行模块内 doctest：
 
 ```bash
-cd /home/moke/Coding/Garden
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/home/moke/Coding/Garden python3 -m pytest --doctest-modules robotics_algorithm/motion -q -p no:cacheprovider
+cd packages/robotics_algorithm
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m pytest --doctest-modules src/robotics_algorithm/motion -q -p no:cacheprovider
 ```
 
 说明：`tests/test_motion.py` 覆盖 `PlanarTwoLinkIK` 的可达/不可达、限位与结果字段，以及 `elbow_circle` 的几何与不可达分支；`tests/test_speed_profile.py` 覆盖 `BrakingProfile` 的加速度钳制、斜坡不超调、制动速度符号与 `motion_strategy` 的各类分支及参数校验。两个模块的 docstring 均含可执行 doctest，由 `--doctest-modules` 一并验证。

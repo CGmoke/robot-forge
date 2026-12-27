@@ -355,7 +355,7 @@ field = distance_field.create_distance_field_for_region(
 ### 6.1 语法编译检查
 
 ```bash
-cd /home/moke/Coding/Garden/robotics_algorithm && python3 -m py_compile \
+cd packages/robotics_algorithm/src/robotics_algorithm && python3 -m py_compile \
     gridmap/occupancy.py gridmap/regions.py gridmap/distance_field.py \
     gridmap/descent.py gridmap/__init__.py
 ```
@@ -363,7 +363,7 @@ cd /home/moke/Coding/Garden/robotics_algorithm && python3 -m py_compile \
 ### 6.2 冒烟测试（pytest）
 
 ```bash
-cd /home/moke/Coding/Garden/robotics_algorithm && \
+cd packages/robotics_algorithm && \
     PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/test_gridmap.py -q -p no:cacheprovider
 ```
 
@@ -372,9 +372,9 @@ cd /home/moke/Coding/Garden/robotics_algorithm && \
 ### 6.3 doctest
 
 ```bash
-cd /home/moke/Coding/Garden && \
-    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/home/moke/Coding/Garden \
-    python3 -m pytest --doctest-modules robotics_algorithm/gridmap -q -p no:cacheprovider
+cd packages/robotics_algorithm && \
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src \
+    python3 -m pytest --doctest-modules src/robotics_algorithm/gridmap -q -p no:cacheprovider
 ```
 
 三组命令应全部通过。`PYTHONDONTWRITEBYTECODE=1` 与 `-p no:cacheprovider` 用于避免在只读路径下写入 `__pycache__` 与缓存文件。

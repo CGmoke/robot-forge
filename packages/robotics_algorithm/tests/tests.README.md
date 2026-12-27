@@ -307,7 +307,7 @@ Garden/
 
 - 全量测试：
   ```
-  cd /home/moke/Coding/Garden/robotics_algorithm && python3 -m pytest -q
+  cd packages/robotics_algorithm && python3 -m pytest -q
   ```
 - 单文件测试：
   ```
@@ -319,12 +319,12 @@ Garden/
   ```
 - doctest（对 `robotics_algorithm` 包执行模块级文档测试）：
   ```
-  cd /home/moke/Coding/Garden && PYTHONPATH=/home/moke/Coding/Garden python3 -m pytest --doctest-modules robotics_algorithm -q
+  cd packages/robotics_algorithm && PYTHONPATH=src python3 -m pytest --doctest-modules src/robotics_algorithm -q
   ```
 
 逃避缓存写入的推荐方式（避免在受限环境下写 `__pycache__`）：
 ```
-cd /home/moke/Coding/Garden/robotics_algorithm && PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider
+cd packages/robotics_algorithm && PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider
 ```
 
 **预期结果**：当前共 **128** 个用例全部通过。

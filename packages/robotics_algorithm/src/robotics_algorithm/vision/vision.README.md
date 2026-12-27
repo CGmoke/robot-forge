@@ -21,7 +21,7 @@
 
 ## 检测训练实践
 
-[YOLO OBB 音圈缺陷检测：从单模型到三分支按类路由](yolo-obb-workflow.md)：
+[YOLO OBB 音圈缺陷检测：从单模型到三分支按类路由](../../../../../vision/yolo/coil-defect-obb/docs/yolo-obb-workflow.md)：
 介绍数据检查、三分支路由配置、条件加权与 ONNX 部署，
 附 NumPy 实现、合成示例、数值对照报告及消融实验设计。
 
@@ -333,9 +333,10 @@ python3 -m py_compile vision/pinhole.py vision/depth.py \
 # 单元测试
 PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/test_vision.py -q -p no:cacheprovider
 
-# 模块内 doctest（仓库根目录为 Garden/）
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/home/moke/Coding/Garden \
-    python3 -m pytest --doctest-modules robotics_algorithm/vision -q -p no:cacheprovider
+# 模块内 doctest（仓库根目录）
+cd packages/robotics_algorithm
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src \
+    python3 -m pytest --doctest-modules src/robotics_algorithm/vision -q -p no:cacheprovider
 ```
 
 无第三方测试框架或额外依赖需求；OpenCV/SciPy 相关的用例在其未安装时会自行跳过。
@@ -351,4 +352,4 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/home/moke/Coding/Garden \
 
 该模块只依赖 NumPy，不依赖 Ultralytics 或 ONNX，不执行模型推理、候选匹配或 NMS。
 候选顺序、坐标和角度约定需由调用者保证一致。完整使用示例、技术限制及验证步骤见
-[方案正文](yolo-obb-workflow.md)。
+[方案正文](../../../../../vision/yolo/coil-defect-obb/docs/yolo-obb-workflow.md)。

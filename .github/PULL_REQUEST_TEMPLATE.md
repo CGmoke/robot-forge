@@ -13,7 +13,8 @@
 - [ ] 📖 文档
 - [ ] ♻️ 重构（不改变行为）
 - [ ] 🔧 构建 / CI / 依赖
-- [ ] 🤖 新增机器人项目
+- [ ] 🤖 新增机器人案例 / 机型
+- [ ] 👁 新增视觉案例
 
 ## 验证方式
 
@@ -26,12 +27,14 @@
 ## 检查清单
 
 - [ ] 本地测试通过（`cd packages/robotics_algorithm && python -m pytest`）
-- [ ] ROS 2 改动已 `colcon build` 通过，且启动过相关 launch
+- [ ] `python3 tools/catalog.py --check` 与 `python3 tools/check.py` 通过
+- [ ] ROS 2 改动已 `colcon build` 通过，且启动过相关 launch（视觉案例已按 README 复现验证或说明只能静态验证）
 - [ ] 新功能带测试；修 bug 带能复现原问题的回归测试
-- [ ] 受影响的 README / 文档已同步更新
-- [ ] 新项目已按 [docs/adding-a-project.md](../docs/adding-a-project.md) 自检
-- [ ] 根 `README.md` 项目索引表与 `CHANGELOG.md` 已更新（如适用）
-- [ ] 没有提交绝对路径、密钥、私有数据、`build/` `install/` `log/` 产物
+- [ ] 受影响的 README / 模型卡 / 文档已同步更新；索引由 `tools/catalog.py` 生成
+- [ ] 新案例 / 机型已按 [docs/adding-a-project.md](../docs/adding-a-project.md) 自检
+- [ ] `CHANGELOG.md` 已更新（重大新增 / 变更时）
+- [ ] 没有提交绝对路径、密钥、私有数据、`build/` `install/` `log/`、`datasets/`、`runs/` 或权重文件
+- [ ] 原始数据集、训练产物与模型权重未入库；权重仅在 Release / 外部存储，并已在 manifest 中登记
 
 ## 备注
 

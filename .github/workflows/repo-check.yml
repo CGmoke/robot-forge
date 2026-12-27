@@ -1,0 +1,24 @@
+name: repo-check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: structure / catalog / links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 编译仓库工具
+        run: python -m py_compile tools/_manifest.py tools/catalog.py tools/check.py tools/scaffold.py
+
+      - name: 结构、索引、链接与合规检查
+        run: python tools/check.py

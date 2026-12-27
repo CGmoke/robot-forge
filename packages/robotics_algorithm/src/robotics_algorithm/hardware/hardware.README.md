@@ -279,19 +279,19 @@ with ModbusGripper("fake-port", dry_run=True) as gripper:
 运行 doctest（在本仓库根目录 `Garden/` 下执行，以便 `robotics_algorithm` 可被导入）：
 
 ```bash
-cd /home/moke/Coding/Garden && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/home/moke/Coding/Garden python3 -m pytest --doctest-modules robotics_algorithm/hardware -q -p no:cacheprovider
+cd packages/robotics_algorithm && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m pytest --doctest-modules src/robotics_algorithm/hardware -q -p no:cacheprovider
 ```
 
 运行 hardware 单元测试：
 
 ```bash
-cd /home/moke/Coding/Garden/robotics_algorithm && PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/test_hardware.py -q -p no:cacheprovider
+cd packages/robotics_algorithm && PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/test_hardware.py -q -p no:cacheprovider
 ```
 
 语法检查：
 
 ```bash
-cd /home/moke/Coding/Garden/robotics_algorithm && python3 -m py_compile hardware/serial_discovery.py hardware/modbus_gripper.py hardware/__init__.py
+cd packages/robotics_algorithm/src/robotics_algorithm && python3 -m py_compile hardware/serial_discovery.py hardware/modbus_gripper.py hardware/__init__.py
 ```
 
 ## 7. 安全提示

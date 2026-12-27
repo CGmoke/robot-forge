@@ -1,0 +1,9 @@
+id: {{CASE_ID}}
+title: {{TITLE}}
+kind: {{KIND}}
+status: {{STATUS}}
+summary: {{SUMMARY}}
+# 可选：入口命令（键名自定，值必须是字符串）
+# entries:
+#   run: python3 scripts/run.py
+#   verify: python3 -m pytest tests

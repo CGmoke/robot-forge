@@ -1,19 +1,20 @@
-name: 🤖 New robot project
-description: 提议在仓库里新增一个机器人项目（或一个复用库）
-title: "[Project] "
+name: 🤖 New case / robot
+description: 提议在仓库里新增一个案例、一台机型或一个复用库
+title: "[Case] "
 labels: ["new-project"]
 body:
   - type: markdown
     attributes:
       value: |
-        **动手写代码之前先开这个 issue。** 机器人项目往往涉及硬件、模型授权与大量二进制资源，
-        先对齐能省掉很多返工。目录规范见 [docs/adding-a-project.md](https://github.com/CGmoke/robot-forge/blob/main/docs/adding-a-project.md)。
+        **动手写代码之前先开这个 issue。** 机器人案例与视觉案例往往涉及硬件环境、数据与模型许可，
+        先对齐能省掉很多返工。目录规范与脚手架用法见
+        [docs/adding-a-project.md](https://github.com/CGmoke/robot-forge/blob/main/docs/adding-a-project.md)。
 
   - type: input
     id: name
     attributes:
-      label: 项目 / 库的名字
-      placeholder: 例如 projects/ur5-arm-pick 或 packages/trajectory-opt
+      label: 名称 / 目标目录
+      placeholder: 例如 robots/tianyi25/cases/guide、vision/yolo/coil-defect-obb 或 packages/trajectory-opt
     validations:
       required: true
 
@@ -22,8 +23,11 @@ body:
     attributes:
       label: 类型
       options:
-        - projects/ 下的机器人项目（仿真 / 导航 / 抓取 …）
-        - packages/ 下的跨项目复用库
+        - robots/<robot>/cases/<case>（机器人的新案例）
+        - vision/yolo/<case>（YOLO 视觉案例）
+        - vision/opencv/<case>（OpenCV 视觉案例）
+        - robots/<robot>（新机型）
+        - packages/<pkg>（跨案例复用库）
     validations:
       required: true
 
@@ -38,9 +42,9 @@ body:
   - type: input
     id: robot
     attributes:
-      label: 目标机器人 / 硬件
-      description: 真机型号、仿真平台、或"纯软件不依赖硬件"
-      placeholder: 例如 UR5 + Robotiq 2F-85，或 Isaac Sim
+      label: 所属机器人 / 视觉工具链
+      description: 机型 id、视觉工具链，或"无（设备无关）"
+      placeholder: 例如 tianyi25、yolo、opencv 或"无"
     validations:
       required: true
 
@@ -48,15 +52,19 @@ body:
     id: stack
     attributes:
       label: 技术栈与版本
-      placeholder: 例如 ROS 2 Jazzy + Gazebo Harmonic + Python 3.10
+      placeholder: 例如 ROS 2 Jazzy + Python 3.10，或 PyTorch + Ultralytics（外部环境）
     validations:
       required: true
 
   - type: textarea
     id: assets
     attributes:
-      label: 第三方资源与许可
-      description: URDF / 网格 / 数据集 / 模型从哪来？许可是什么？能否与 Apache-2.0 共存？
+      label: 第三方资源、数据与权重
+      description: 数据集 / 模型权重 / 网格 / URDF 从哪来？许可是什么？是否能与 Apache-2.0 共存？
+      value: |
+        - 数据来源与许可：
+        - 模型 / 权重来源与许可（或"不含权重"）：
+        - 是否含厂商资产（是 / 否）：
     validations:
       required: true
 
@@ -64,7 +72,7 @@ body:
     id: plan
     attributes:
       label: 你打算怎么做
-      description: 目录打算怎么放、先做什么、能给出哪些可验证的运行入口
+      description: 打算用 scaffold 生成到哪个位置、先做什么、能给出哪些可验证的运行或复现入口
     validations:
       required: false
 
@@ -77,5 +85,7 @@ body:
           required: true
         - label: 我已通过「知识产权自检」——项目内不含厂商交付的模型/网格，或已持有可再分发的书面授权
           required: true
-        - label: 我可以在干净环境里复现这个项目的运行步骤
+        - label: 我了解原始数据集、训练产物与模型权重不会被提交进 Git，只登记配置、模型卡与 manifest
+          required: true
+        - label: 我可以在干净环境里复现这个案例的验证步骤，或说明为何只能静态验证
           required: true

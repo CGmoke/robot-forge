@@ -1,0 +1,9 @@
+id: greeting
+title: 天轶 2.5 迎宾机器人
+kind: ros2-deploy
+status: hardware-required
+summary: 酒店迎宾 / 引导 / 送别全流程，7 个 ROS 2 包的实机工程
+entries:
+  build: colcon build --symlink-install
+  run: ros2 launch greeting_teleop greeting_bringup.launch.py
+  docs: README.md

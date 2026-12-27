@@ -1,0 +1,11 @@
+# 数据集描述（只写元信息与相对路径，不放原始数据）
+# 原始数据放在仓库外或本地 datasets/{{CASE_ID}}/（已被 .gitignore 忽略）
+name: {{CASE_ID}}
+# path: datasets/{{CASE_ID}}
+# train: images/train
+# val: images/val
+# names:
+#   0: your-class-name
+#
+# 数据来源与许可：待补充
+# 划分说明：同一工件/拍摄序列的图片应尽量分到同一侧，避免近重复泄漏

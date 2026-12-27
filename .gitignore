@@ -37,12 +37,29 @@ htmlcov/
 *.npy
 pick_garbage/
 
-# --- 媒体资源默认不追踪（体积大），但放行文档里的演示图/GIF ---
+# --- 媒体资源默认不追踪（体积大），但放行文档/案例里的演示图 ---
 *.jpg
 *.jpeg
 *.png
 !docs/assets/**
-!projects/*/assets/**
+!docs/**/assets/**
+!robots/**/assets/**
+!vision/**/assets/**
+!packages/**/assets/**
+
+# --- 视觉数据 / 训练产物 / 模型权重：一律不入库 ---
+datasets/
+**/runs/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.engine
+*.trt
+*.tflite
+*.safetensors
+*.h5
+**/models/**/weights/
 
 # --- Python 打包产物 / 本地配置 ---
 dist/

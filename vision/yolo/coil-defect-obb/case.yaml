@@ -1,0 +1,7 @@
+id: coil-defect-obb
+title: YOLO OBB 音圈缺陷检测
+kind: vision-training
+status: doc-only
+summary: 音圈缺陷 OBB 的数据/训练/三分支路由方案与 ONNX 部署验证记录
+entries:
+  docs: docs/yolo-obb-workflow.md

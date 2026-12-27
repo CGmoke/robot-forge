@@ -1,0 +1,10 @@
+id: {{CASE_ID}}
+title: {{TITLE}}
+kind: {{KIND}}
+status: {{STATUS}}
+summary: {{SUMMARY}}
+# 可选：入口命令（键名自定，值必须是字符串）
+# entries:
+#   build: colcon build --symlink-install
+#   run: ros2 launch <pkg> <file>.launch.py
+#   docs: README.md

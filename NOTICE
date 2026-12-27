@@ -3,8 +3,8 @@
 ## 1. 本仓库内容均为原创
 
 RobotForge 仓库中的代码与文档 —— 包括 `packages/robotics_algorithm` 的 Python 库、
-`projects/tianyi25/greeting` 的 ROS 2 迎宾工程、全部 README 与协作文档、
-CI 与社区配置 —— **均为本项目作者原创**，采用 [Apache License 2.0](LICENSE)。
+`robots/tianyi25/cases/greeting` 的 ROS 2 迎宾工程、`vision/yolo/coil-defect-obb` 的视觉案例文档、
+全部 README 与协作文档、CI 与社区配置 —— **均为本项目作者原创**，采用 [Apache License 2.0](LICENSE)。
 
 本仓库**不包含**以下内容：
 
@@ -15,7 +15,7 @@ CI 与社区配置 —— **均为本项目作者原创**，采用 [Apache Licen
 
 ## 2. 关于厂商平台依赖
 
-`projects/tianyi25/greeting` 是一个**实机**工程，它依赖机器人厂商随设备提供的
+`robots/tianyi25/cases/greeting` 是一个**实机**案例，它依赖机器人厂商随设备提供的
 运行时环境（如 `/opt/ros/jazzy` 之外的平台 `setup.bash`、`ros2_bridge_msgs`、
 `bodyctrl_msgs` 等消息包）。这些依赖**只被引用、不被包含**在本仓库中，
 需要使用者自行向设备提供方获取。相关包名的权利属于各自权利人。
@@ -36,8 +36,10 @@ CI 与社区配置 —— **均为本项目作者原创**，采用 [Apache Licen
 | pyarrow（可选） | Apache-2.0 |
 | pyserial（可选） | BSD-3-Clause |
 | minimalmodbus（可选） | Apache-2.0 |
+| Ultralytics YOLO（仅作外部训练环境参考，不随本仓库分发） | AGPL-3.0（与本仓库不兼容，故不引入代码与权重） |
 
 ROS 2（Jazzy）为 Apache-2.0，同样不作为本仓库内容分发。
+本仓库不包含任何训练数据集、训练产物或模型权重；视觉案例的权重与数据由使用者按各自许可自行获取。
 
 ## 4. 如果你认为本仓库侵犯了你的权益
 

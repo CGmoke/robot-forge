@@ -11,13 +11,13 @@
 | 代码规模 | 22 个模块，约 19.7k 行（含 8 个子包 `__init__.py`） |
 | 硬依赖 | `numpy`（唯一） |
 | 可选依赖 | OpenCV、PyArrow、PySerial、minimalmodbus、SciPy（惰性导入）、PyYAML（`io.yaml_config` 惰性导入；`hardware` 模块顶层导入） |
-| 单元测试 | 128 个用例，全部通过 |
+| 单元测试 | 161 个用例，全部通过 |
 | 构建 | `setuptools` + src 布局（`src/robotics_algorithm/`、`tests/`） |
 
 > **边界说明**：本包是**纯 Python 算法库**，不是 ROS 功能包——它不含 `package.xml`、
 > 不含 launch 文件、不发布话题或 TF。它的定位是"被 ROS/机器人工程调用的算法构建块"。
-> 要把它们接入 ROS 2 节点，请在 `projects/` 下新建工程（规范见
-> [`docs/adding-a-project.md`](../../docs/adding-a-project.md)）。
+> 要把它们接入 ROS 2 节点，请在 `robots/<robot>/cases/<case>/` 下新建机器人案例
+> （规范见 [`docs/adding-a-project.md`](../../docs/adding-a-project.md)）。
 
 ---
 
@@ -751,7 +751,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider
 13. **本包不替代实机测试**：所有算法均为与机器人解耦的构建块，**最终运行效果必须在真实
     环境中验证**。单测与 doctest 只能证明数学与契约正确，不能证明机械/电气安全。
 14. **不含 ROS 集成层**：本包无 `package.xml`、无 launch、无话题/TF/QoS。若需要 QoS 策略、
-    TF 发布频率、生命周期节点等 ROS 2 语义，请在 `projects/` 下的 ROS 工程中实现（规范见
+    TF 发布频率、生命周期节点等 ROS 2 语义，请在 `robots/<robot>/cases/` 下的 ROS 2 案例中实现（规范见
     [`docs/adding-a-project.md`](../../docs/adding-a-project.md)）。
 
 ---

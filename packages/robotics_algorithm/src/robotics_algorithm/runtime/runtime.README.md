@@ -472,15 +472,15 @@ print(quiet_loggers(["robotics_algorithm.runtime"], level=40))
 在仓库中运行 doctest（模块内嵌示例）：
 
 ```bash
-cd /home/moke/Coding/Garden && \
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/home/moke/Coding/Garden \
-python3 -m pytest --doctest-modules robotics_algorithm/runtime -q -p no:cacheprovider
+cd packages/robotics_algorithm && \
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src \
+python3 -m pytest --doctest-modules src/robotics_algorithm/runtime -q -p no:cacheprovider
 ```
 
 运行子包单元测试：
 
 ```bash
-cd /home/moke/Coding/Garden/robotics_algorithm && \
+cd packages/robotics_algorithm && \
 PYTHONDONTWRITEBYTECODE=1 \
 python3 -m pytest tests/test_runtime.py tests/test_stdout_filter.py -q -p no:cacheprovider
 ```
@@ -489,7 +489,7 @@ python3 -m pytest tests/test_runtime.py tests/test_stdout_filter.py -q -p no:cac
 `__pycache__`/`.pytest_cache`。此外还可做语法检查：
 
 ```bash
-cd /home/moke/Coding/Garden/robotics_algorithm && \
+cd packages/robotics_algorithm/src/robotics_algorithm && \
 python3 -m py_compile runtime/subprocess_bridge.py runtime/ctypes_loader.py \
     runtime/stdout_filter.py runtime/__init__.py
 ```
