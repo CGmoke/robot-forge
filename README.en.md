@@ -2,8 +2,9 @@
 
 # RobotForge
 
-**Reusable building blocks for robot software, real-robot machine cases, and robot-agnostic vision cases** —
-one monorepo, three content areas.
+**A robotics monorepo: the Tianyi 2.5 (天轶 2.5) ROS 2 real-robot humanoid application, YOLO / OpenCV vision cases, plus reusable Python libraries for geometry, occupancy grids, kinematics and tracking.**
+
+**Keywords**: Tianyi 2.5 · tianyi25 · humanoid robot · ROS 2 · robotics algorithms · kinematics · occupancy grid · YOLO · OBB · industrial defect detection · OpenCV
 
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)

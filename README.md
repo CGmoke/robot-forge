@@ -4,6 +4,10 @@
 
 **机器人软件的可复用构建块 + 可上真机的机型案例 + 与机型解耦的视觉案例** —— 一个仓库，三类内容。
 
+聚焦 **天轶 2.5（Tianyi 2.5，tianyi25）** 人形机器人的实机工程，同时沉淀可复用算法库与 YOLO / OpenCV 视觉案例。
+
+**关键词**：天轶 · 天轶 2.5 · Tianyi 2.5 · tianyi25 · 人形机器人 · ROS 2 · 机器人算法 · 运动学 · 栅格地图 · YOLO · OBB · 工业缺陷检测 · OpenCV
+
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/)
 [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy-22314E.svg)](https://docs.ros.org/en/jazzy/)
